@@ -33,6 +33,7 @@ MAX_IMAGE_BYTES = 40 * 1024 * 1024
 thread_local = threading.local()
 
 
+# Tra mã nhãn Open Images cho các lớp mục tiêu.
 def class_ids():
     print('Checking the Open Images class list...', flush=True)
     response = requests.get(CLASS_URL, timeout=(20, 60))
@@ -44,6 +45,7 @@ def class_ids():
     return {names[name]: name for name in CLASSES}
 
 
+# Gán split ổn định theo định danh ảnh.
 def split_for_image(image_id):
     value = int.from_bytes(hashlib.sha256(f'{SEED}:{image_id}'.encode()).digest()[:8], 'big') % 100
     if value < SPLIT_RATIOS['train']:
@@ -53,6 +55,7 @@ def split_for_image(image_id):
     return 'test'
 
 
+# Liệt kê các lớp động vật cần lấy từ Open Images.
 def targets(per_class):
     return {
         'train': int(per_class * SPLIT_RATIOS['train'] / 100),
@@ -62,6 +65,7 @@ def targets(per_class):
     }
 
 
+# Lập kế hoạch chọn và tải ảnh theo từng lớp.
 def plan(per_class):
     print('Preparing the 30-class sample plan from Open Images train annotations...', flush=True)
     reverse = class_ids()
@@ -146,6 +150,7 @@ def plan(per_class):
     return selected, rows_seen, candidate_counts
 
 
+# Đọc kế hoạch hiện có hoặc tạo kế hoạch mới.
 def load_or_plan(per_class):
     if SELECTION.exists():
         with SELECTION.open(encoding='utf-8', newline='') as source:
@@ -177,6 +182,7 @@ def load_or_plan(per_class):
     return selected
 
 
+# Tải ảnh và ghi lại nguồn cùng mã băm.
 def download_image(image_id):
     session = getattr(thread_local, 'session', None)
     if session is None:
@@ -226,10 +232,12 @@ def download_image(image_id):
             time.sleep(attempt + 1)
 
 
+# Chuẩn hóa tên lớp để dùng trong đường dẫn.
 def class_slug(name):
     return name.lower().replace(' ', '_')
 
 
+# Cắt vùng đối tượng theo bounding box.
 def crop_box(row):
     image_path = OUT / 'images' / row['split'] / f"{row['ImageID']}.jpg"
     target = OUT / 'crops' / row['split'] / class_slug(row['class_name']) / f"{row['ImageID']}.jpg"
@@ -269,6 +277,7 @@ def crop_box(row):
         return {'status': 'error', 'path': '', 'error': str(exc)[:500]}
 
 
+# Lập kế hoạch và tải dữ liệu Open Images cho các lớp đã chọn.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--per-class', type=int, default=500)

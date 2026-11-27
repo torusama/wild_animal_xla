@@ -1,5 +1,6 @@
 """Train a 19-output species/unknown head on frozen ImageNet ConvNeXt features."""
 import copy
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -18,6 +19,7 @@ INPUT=Path('/kaggle/input')
 OUT=Path('/kaggle/working/convnext-open-pilot')
 
 
+# Tìm duy nhất nguồn dữ liệu có đủ file cần thiết.
 def locate(name,required):
     paths=[p for p in INPUT.rglob(name) if all((p.parent/n).exists() for n in required)]
     if len(paths)!=1:raise ValueError(f'Expected one {name}; found {len(paths)}')
@@ -25,8 +27,11 @@ def locate(name,required):
 
 
 class Crops(Dataset):
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self,items):self.items=items
+    # Trả số mẫu của dataset.
     def __len__(self):return len(self.items)
+    # Đọc một mẫu và trả tensor cùng nhãn tương ứng.
     def __getitem__(self,i):
         path,label,kind=self.items[i]
         with Image.open(path) as im:
@@ -35,7 +40,13 @@ class Crops(Dataset):
         return x,label,kind
 
 
+# Học đầu phân lớp ConvNeXt và chọn ngưỡng Unknown.
 def main():
+    global INPUT, OUT
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--input-root',type=Path,default=INPUT)
+    parser.add_argument('--output',type=Path,default=OUT)
+    args=parser.parse_args();INPUT=args.input_root;OUT=args.output
     torch.set_num_threads(4);torch.manual_seed(42);np.random.seed(42);random.seed(42)
     if not torch.cuda.is_available():raise RuntimeError('Kaggle GPU required')
     source=locate('manifest.json',['baseline.pt','classes.json','tight'])
@@ -48,6 +59,7 @@ def main():
     by_id={(r['id'],r['class_slug']):r for r in original}
     items={'train':[],'val':[]}
     raw_splits={}
+    # Kiểm tra dữ liệu và điều kiện đầu vào trước khi chạy.
     def validate(path,expected,root,raw,split):
         path=path.resolve()
         if not path.is_relative_to(root.resolve()) or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:raise ValueError('Image hash/path mismatch')
@@ -81,6 +93,7 @@ def main():
     m=convnext_tiny(weights=ConvNeXt_Tiny_Weights.DEFAULT).cuda().eval()
     m.classifier[2]=nn.Identity()
     for p in m.parameters():p.requires_grad_(False)
+    # Trích đặc trưng và nhãn cho split được chọn.
     def extract(split):
         features=[];labels=[];kinds=[]
         with torch.no_grad():

@@ -12,11 +12,13 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'data/fresh_known_audit_20261126'
 
 
+# Tạo hash cảm nhận để tìm ảnh gần trùng nhau.
 def dhash(path):
     with Image.open(path) as im:a=np.asarray(im.convert('L').resize((9,8)))
     return int.from_bytes(np.packbits(a[:,1:]>a[:,:-1]).tobytes(),'big')
 
 
+# Chọn mẫu known mới để kiểm tra ngoài thí nghiệm chính.
 def main():
     OUT.mkdir(exist_ok=True)
     with (ROOT/'results/dataset/openimages_review_20261126/review_decisions.csv').open(encoding='utf-8',newline='') as f:

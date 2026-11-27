@@ -1,4 +1,0 @@
--r requirements-data.txt
-torch>=2.3
-torchvision
-scikit-learn

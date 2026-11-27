@@ -83,16 +83,20 @@ Click a still image to view its full resolution. Confidence values in the demos 
 
 ```mermaid
 flowchart LR
-    A[Image or sampled frame] --> B[Filters and preprocessing]
-    B --> C[MegaDetector animal proposals]
-    C --> D[Animal crops]
-    C --> E[No detection]
-    D --> F[ConvNeXt Tiny]
-    F --> G[Species or Unknown]
-    G --> H[Highest-confidence image label]
-    H --> I[FastAPI and SQLite]
-    E --> I
-    I --> J[Browser and interactive charts]
+    A[Image / video frame / livestream] --> B[RGB input]
+    B --> C[Original branch]
+    B --> D[Color / geometry / smoothing]
+    C --> E[MegaDetector animal regions]
+    D --> F[Processed branch]
+    F --> E
+    E --> G[Animal crops]
+    E --> H[No detection]
+    G --> I[ConvNeXt Tiny: 18 species + Unknown]
+    I --> J[Highest-confidence accepted region]
+    J --> K[FastAPI: predictions and timing]
+    H --> K
+    K --> L[Browser: side-by-side images and probability charts]
+    K --> M[SQLite analytics / image, video and data export]
 ```
 
 **Backend** uses FastAPI, PyTorch, torchvision, Ultralytics, OpenCV and Pillow. **Frontend** uses HTML, CSS, JavaScript and Apache ECharts. FastAPI serves both the UI and REST endpoints on the same origin.
@@ -103,42 +107,64 @@ The current classifier uses a frozen ImageNet ConvNeXt Tiny backbone with a trai
 
 `Unknown` is a rejection label. A scene without suitable detector proposals returns a separate no-detection result.
 
+Image processing and AI prediction can run independently or as a combined comparison. For color and smoothing edits, the comparison may reuse original-image boxes and reclassify the edited pixels. Geometry edits rerun detection. Brightness, contrast, logarithm and grayscale CDF equalization use the Lab01 formulas; signed brightness arithmetic supports darkening. Geometry and smoothing use OpenCV.
+
 ## Quick Start
 
-### 1. Install dependencies
-
-Run these commands in PowerShell from the project root. Python and an internet connection are required. Some YouTube sources also require Node.js for yt-dlp JavaScript processing.
+Requires Python 3.11+ on Windows and internet access for the first run. From the repository root:
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install --upgrade pip
-.\run.ps1 setup
+powershell -ExecutionPolicy Bypass -File .\run.ps1
 ```
 
-For GPU execution, install a PyTorch build compatible with the machine's CUDA environment.
+Open **http://127.0.0.1:8502**. The launcher creates `.venv` and installs the single [requirements.txt](requirements.txt). Server startup restores missing or incorrect weights and demo media from public Kaggle datasets, verifying SHA256 before use:
 
-### 2. Add local model weights
+| Asset | Source | Pinned version |
+| --- | --- | --- |
+| ConvNeXt classifier and MegaDetector, about 228 MiB | [Model weights](https://www.kaggle.com/datasets/vtan2405/wildtrack-ai-lab03-model-weights) | 1 |
+| 16 images, 8 videos and 8 posters, about 8.7 MiB | [Demo media](https://www.kaggle.com/datasets/vtan2405/wildtrack-ai-lab03-demo-media) | 2 |
 
-Model weights are excluded from the current repository. Copy the project's accepted weights from the team's separate backup into these paths.
+Kaggle login is not required for these public assets. Valid local files are reused on later starts. The training dataset is not downloaded when the web starts. YouTube livestream URLs remain in `web/samples.js` and connect directly to their sources.
 
-```text
-models/
-├── wildtrack-vision.pt
-└── detection/
-    └── MDV6-yolov10-e-1280.pt
-```
+Stop with `Ctrl + C`. Use `.\run.ps1 app --port 8503` to select another port. Some YouTube sources need a separately installed Node.js runtime. GPU execution requires a compatible PyTorch/CUDA installation.
 
-[scene_selection.json](models/scene_selection.json) contains the expected paths and SHA256 values. [acceptance.json](models/acceptance.json) contains the model acceptance record. The app verifies these weights during loading. Without weights, image filtering remains available but inference cannot run.
-
-### 3. Start the server
+Manual dependency installation uses the same file:
 
 ```powershell
-.\run.ps1
+python -m pip install -r requirements.txt
 ```
 
-Open **http://127.0.0.1:8502**. Stop the server with `Ctrl + C`. If the port is occupied, run `.\run.ps1 app --port 8503` and open port 8503 instead.
+## Training and Dataset
 
-Development reload restarts the backend when Python files change and refreshes the page when UI assets change. Active video and live sessions may end during reload.
+The current model was trained in the public [WildTrack ConvNeXt Open Pilot notebook on Kaggle](https://www.kaggle.com/code/vtan2405/wildtrack-convnext-open-pilot). The local training source is [train_convnext_probe.py](kaggle_job/train_convnext_probe.py); [calibrate_convnext_unknown.py](kaggle_job/calibrate_convnext_unknown.py) applies the subsequent Unknown-bias calibration.
+
+The training pipeline uses reviewed Open Images data for 18 target classes, paired tight/context views, actual detector crops and reviewed Unknown examples:
+
+| Dataset | Purpose |
+| --- | --- |
+| [Paired Context](https://www.kaggle.com/datasets/vtan2405/wild-animals-18-context-20261126) | 1,150 training source images and 329 validation source images |
+| [Detector Crops](https://www.kaggle.com/datasets/vtan2405/wildtrack-detector-crops-20261126) | Accepted detector crops and source exclusions |
+| [Reviewed Unknown](https://www.kaggle.com/datasets/vtan2405/wildtrack-reviewed-unknown-20261126) | Outside-species and background samples |
+| [Diverse Unknown](https://www.kaggle.com/datasets/vtan2405/wildtrack-diverse-unknown-20261126) | Additional outside-species samples |
+
+The training datasets retain their existing access permissions. [training_provenance.json](configs/training_provenance.json) records the model hash, training sources, notebook version and expected sample counts. Training runs in Kaggle; a local notebook is not required. There is no separate Kaggle notebook for downloading the selected dataset: [openimages_18_animals.py](src/wildtrack/openimages_18_animals.py) downloads the original candidates, [prepare_openimages_candidate.py](src/wildtrack/prepare_openimages_candidate.py) prepares them for review, and [prepare_context_pilot.py](kaggle_job/prepare_context_pilot.py) builds reviewed tight/context views. The backup command below restores the exact selected data without repeating candidate selection or automatically accepting labels.
+
+The Python dataset command restores the accepted backup, verifies image hashes and split integrity, and exports the training-view manifest and counts:
+
+```powershell
+.\run.ps1 dataset --backup ..\submission\24127318_dataset_backup.zip
+```
+
+For data already restored, use `.\run.ps1 dataset`. Outputs are written to `results/dataset_current/`. The command preserves the original labels and split assignments. Seven source exclusions leave 1,143 tight and 1,143 context training views; the dataset also includes 68 training/22 validation detector crops and 283 training/126 validation Unknown examples. Multiple views of one source are not independent images.
+
+Optional local retraining requires a GPU and restored training data:
+
+```powershell
+.\run.ps1 train --input-root data --output results/convnext_retrain
+.\run.ps1 calibrate results/convnext_retrain/best.pt --output results/convnext_recalibration
+```
+
+Retraining does not automatically replace the selected web model.
 
 ## Evaluation
 
@@ -148,45 +174,50 @@ Development reload restarts the backend when Python files change and refreshes t
 | Macro F1 | 0.968 | 18 target classes on validation |
 | Correct localization and classification | 54 / 72 | Full-scene validation images |
 
-These values come from [the stored model report](models/model_report.json). Validation was reused for model selection and calibration, so these are not independent test results. Wildlife streams, distant animals, unfamiliar species and complex scenes can perform differently.
+Source: [stored model report](models/model_report.json). Validation was reused for model selection and calibration, so these are not independent test results. Confidence on a newly uploaded image is not an accuracy measurement. Distant animals, unfamiliar species and difficult scenes may perform differently.
 
-Video frames are captured once per second of playback. Inference may be slower and continue after playback ends. Live streams sample frames according to available processing capacity. Overlays are displayed only when the prediction remains close enough to playback time.
+Video playback captures one frame per second for queued inference. MP4 export processes every frame, optionally samples AI every 15 frames, and summarizes predictions in five-second windows. Exported MP4 files omit audio. Live preview and inference run at different rates; overlays are shown only while temporally aligned.
 
 ## Project Structure
 
 ```text
-src/wildtrack/       API, analytics, classification, processing and dataset tools
-web/                Browser UI, charts and bundled sample media
-models/             Model metadata and local weights
-configs/            Dataset configuration
-kaggle_job/         Training and evaluation experiments
-notebooks/          Dataset preparation notebook
+src/wildtrack/       API, analytics, classifiers, filters and dataset validation
+web/                Browser UI, charts and sample catalog
+models/             Model metadata and downloaded weights
+configs/            Asset downloads and training provenance
+kaggle_job/         Training and evaluation scripts
 tests/              Python tests and browser checks
-tools/              Sample preparation utilities
-docs/               Architecture notes and demo assets
-run.ps1             Setup, server and test commands
+tools/              Sample preparation and archive utilities
+docs/               Model evidence, validation records and demo recordings
+requirements.txt    Shared dependencies
+run.ps1             Setup, server, dataset and training commands
 ```
 
-`app/` contains an earlier Streamlit prototype. The current web application is served from `web/` by FastAPI.
+Runtime data and analysis history are stored locally in `data/`. Generated reports are stored in `results/`; weights and demo binaries are downloaded when needed. These generated assets are excluded from Git.
 
 ## Testing
 
+After setup:
+
 ```powershell
+.\run.ps1 samples
 .\run.ps1 test
 ```
 
-The browser sampling check requires Playwright, Chrome and the server on port 8502.
+Browser checks require Chrome and a server on port 8502:
 
 ```powershell
 .\.venv\Scripts\python.exe tests/browser_video_sampling.py
+.\.venv\Scripts\python.exe tests/browser_video_export.py
 ```
 
 ## Documentation
 
 - [Vietnamese README](README.vi.md)
-- [Application architecture](docs/README.md)
-- [Sample media sources](web/samples/manifest.json)
+- [Training provenance](configs/training_provenance.json)
+- [Kaggle training notebook](https://www.kaggle.com/code/vtan2405/wildtrack-convnext-open-pilot)
+- [Training configuration](docs/training/convnext_training_config.json)
+- [Unknown calibration](docs/training/unknown_calibration.json)
+- [Sample sources and licenses](web/samples/manifest.json)
 - [Model report](models/model_report.json)
 - [Model selection](models/scene_selection.json)
-
-Local analysis history is stored in `data/analytics/wildtrack.sqlite3`. Datasets, generated results and model weights are ignored by Git. The `plan`, `download`, `review`, `finalize`, `train` and `evaluate` tasks require their corresponding local datasets and metadata. Kaggle experiments do not automatically replace the app's selected model.

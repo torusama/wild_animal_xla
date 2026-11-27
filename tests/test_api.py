@@ -18,6 +18,7 @@ import wildtrack.api as api
 
 
 class ApiTests(unittest.TestCase):
+    # Chuẩn bị dữ liệu và môi trường tạm cho kiểm thử.
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name)
@@ -27,10 +28,12 @@ class ApiTests(unittest.TestCase):
         self.patch.start()
         self.client = TestClient(api.app)
 
+    # Dọn môi trường tạm sau khi kiểm thử.
     def tearDown(self):
         self.patch.stop()
         self.temp.cleanup()
 
+    # Kiểm tra xử lý ảnh và lỗi khi chưa có checkpoint.
     def test_image_processing_and_missing_checkpoint(self):
         image = io.BytesIO()
         Image.new('RGB',(8,6),(50,30,10)).save(image,format='PNG')
@@ -46,20 +49,36 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.client.post('/api/image',files=files,data={'mode':'combined'}).status_code,409)
         self.assertEqual(self.client.post('/api/image',files=files,data={'config':'{"median":2}'}).status_code,400)
 
+    # Kiểm tra filter sai kiểu bị chặn trước khi tạo tác vụ nền.
+    def test_invalid_filter_types_are_rejected_before_background_jobs(self):
+        image=io.BytesIO();Image.new('RGB',(4,4)).save(image,format='PNG')
+        for config in ('{"brightness":"20"}','{"saturation":null}',
+                       '{"rotation":NaN}','{"equalize":"false"}','{"median":2}'):
+            with self.subTest(config=config):
+                response=self.client.post('/api/image',files={'file':('image.png',image.getvalue(),'image/png')},data={'config':config})
+                self.assertEqual(response.status_code,400)
+                response=self.client.post('/api/video',files={'file':('video.mp4',b'invalid','video/mp4')},data={'config':config})
+                self.assertEqual(response.status_code,400)
+
+    # Kiểm tra giữ box và phân loại lại pixel đã chỉnh màu.
     def test_filtered_detection_reuses_boxes_but_reclassifies_edited_pixels(self):
         class DetectionPredictor:
             classes=['giraffe','dolphin']
+            # Khởi tạo dữ liệu và cấu hình cho đối tượng.
             def __init__(self):
                 self.predict_calls=0
                 self.reference_calls=[]
+            # Tạo kết quả dự đoán giả lập có bounding box.
             def _prediction(self,class_id,class_name,detections):
                 return dict(class_id=class_id,class_name=class_name,confidence=90.,
                             probabilities=[1.-class_id,class_id],inference_ms=1.,detections=detections)
+            # Dự đoán nhãn và xác suất cho một ảnh.
             def predict(self,image):
                 self.predict_calls+=1
                 return self._prediction(0,'giraffe',[dict(
                     box=[5,5,20,20],detector_confidence=.9,status='classified',
                     class_id=0,class_name='giraffe',confidence=90.)])
+            # Phân loại các vùng động vật đã được xác định.
             def predict_with_proposals(self,image,proposals):
                 self.reference_calls.append((image.copy(),proposals))
                 detections=[dict(proposals[0],status='classified',class_id=1,
@@ -90,6 +109,7 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(predictor.predict_calls,3)
             self.assertEqual(len(predictor.reference_calls),1)
 
+    # Kiểm tra canvas cố định giữ kích thước frame.
     def test_fixed_canvas_keeps_selected_live_frame_dimensions(self):
         image=io.BytesIO()
         Image.new('RGB',(40,30),(80,100,120)).save(image,format='PNG')
@@ -102,6 +122,7 @@ class ApiTests(unittest.TestCase):
         processed=Image.open(io.BytesIO(base64.b64decode(response.json()['processed'].split(',')[1])))
         self.assertEqual(processed.size,(20,15))
 
+    # Kiểm tra review đúng hash và không sửa các dòng khác.
     def test_review_validates_hash_and_preserves_other_rows(self):
         rows=[dict(id='first',sha256='a'*64,class_slug='lion',split='test',decision='',review_note='',local_name='a.jpg'),dict(id='second',sha256='b'*64,class_slug='lion',split='test',decision='accept',review_note='old',local_name='b.jpg')]
         pd.DataFrame(rows).to_csv(self.root/'data/manifests/review.csv',index=False)
@@ -113,6 +134,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(saved.decision.tolist(),['reject','accept'])
         self.assertEqual(saved.review_note.tolist(),['blur','old'])
 
+    # Kiểm tra chỉ khôi phục nguồn đúng hash và dùng lại cache.
     def test_review_restores_only_matching_source_and_uses_cache(self):
         raw=io.BytesIO();Image.new('RGB',(640,400),(24,70,38)).save(raw,format='JPEG')
         raw=raw.getvalue()
@@ -122,9 +144,13 @@ class ApiTests(unittest.TestCase):
         row=dict(id='source',sha256=sha,raw_sha256=hashlib.sha256(raw).hexdigest(),file_name='cam/frame.jpg',local_name='cached.jpg',class_slug='lion',split='test',decision='',review_note='')
         pd.DataFrame([row]).to_csv(self.root/'data/manifests/review.csv',index=False)
         class Response:
+            # Trả nguồn HTTP giả lập khi mở context.
             def __enter__(self):return self
+            # Kết thúc context HTTP giả lập.
             def __exit__(self,*args):pass
+            # Giả lập phản hồi HTTP thành công.
             def raise_for_status(self):pass
+            # Phát các khối dữ liệu HTTP giả lập.
             def iter_content(self,size):yield raw
         with patch('requests.get',return_value=Response()) as fetch:
             result=self.client.get('/api/review/image/'+sha)
@@ -138,6 +164,7 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(self.client.get('/api/review/image/'+sha).status_code,503)
         self.assertFalse((self.root/'data/staging/cached.jpg').exists())
 
+    # Kiểm tra mẫu review được lọc theo định danh và hash hiện tại.
     def test_fixed_review_sample_filters_by_id_and_current_hash(self):
         rows=[dict(id='first',sha256='a'*64,class_slug='lion',split='test',decision='',review_note='',local_name='a.jpg'),dict(id='second',sha256='b'*64,class_slug='lion',split='test',decision='accept',review_note='old',local_name='b.jpg')]
         pd.DataFrame(rows).to_csv(self.root/'data/manifests/review.csv',index=False)
@@ -151,6 +178,7 @@ class ApiTests(unittest.TestCase):
         pd.DataFrame([{'id':'first','sha256':'wrong'}]).to_csv(sample/'fixed_review_sample.csv',index=False)
         self.assertEqual(self.client.get('/api/review?scope=sample').status_code,409)
 
+    # Kiểm tra API chỉ cho chọn model hiện tại.
     def test_only_current_model_is_exposed(self):
         current=self.root/'models/wildtrack-vision.pt';current.write_bytes(b'fixture')
         detector=self.root/'models/detection/MDV6-yolov10-e-1280.pt';detector.parent.mkdir();detector.write_bytes(b'fixture')
@@ -162,18 +190,21 @@ class ApiTests(unittest.TestCase):
         for name in ('pilot','pilot50','official','animals18','animals18_detect','../../unknown'):
             with self.assertRaises(api.HTTPException):api.checkpoint_path(name)
 
+    # Kiểm tra checkpoint chưa chấp nhận không tự được sử dụng.
     def test_unreviewed_checkpoint_does_not_activate(self):
         experiment=self.root/'results/experiment';experiment.mkdir(parents=True)
         (experiment/'best.pt').write_bytes(b'unreviewed')
         self.assertFalse(self.client.get('/api/status').json()['model_ready'])
         self.assertEqual(api.checkpoint_path('wildtrack'),self.root/'models/wildtrack-vision.pt')
 
+    # Kiểm tra lịch sử mới không lẫn dữ liệu model cũ.
     def test_analytics_has_empty_persistent_history_not_legacy_model_data(self):
         data=self.client.get('/api/analytics').json()
         self.assertEqual(data['totals']['samples'],0)
         self.assertEqual(data['runs'],[])
         self.assertNotIn('pilot_history',data)
 
+    # Kiểm tra theo dõi giao diện chỉ bật ở chế độ phát triển.
     def test_development_version_tracks_asset_changes_only_when_enabled(self):
         with patch.dict('os.environ',{'WILDTRACK_DEV_RELOAD':'1'}):
             web=self.root/'web';web.mkdir()
@@ -188,6 +219,7 @@ class ApiTests(unittest.TestCase):
         with patch.dict('os.environ',{'WILDTRACK_DEV_RELOAD':'0'}):
             self.assertEqual(self.client.get('/api/dev-version').json(),{'enabled':False})
 
+    # Kiểm tra tác vụ video hoàn tất và tải được MP4.
     def test_video_job_completes_and_downloads(self):
         source=self.root/'sample.mp4'
         writer=cv2.VideoWriter(str(source),cv2.VideoWriter_fourcc(*'mp4v'),10,(64,48))
@@ -206,9 +238,11 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status['progress']['frames'],12)
         self.assertEqual(self.client.get('/api/video/'+ident+'/download').status_code,200)
 
+    # Kiểm tra tạo job ngay và báo kết quả từng frame khi model sẵn sàng.
     def test_classified_video_returns_job_before_model_ready_and_reports_each_frame(self):
         class FakePredictor:
             classes=['lion']
+            # Dự đoán nhãn và xác suất cho một ảnh.
             def predict(self,image):
                 return dict(class_id=0,class_name='lion',confidence=90.,probabilities=[1.],status='classified',inference_ms=1.)
         source=self.root/'classified.mp4'
@@ -232,10 +266,13 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(status['progress']['predictions']['original']['class_name'],'lion')
             self.assertEqual(self.client.get('/api/analytics',params={'kind':'video','run_id':run_id}).json()['totals']['samples'],3)
 
+    # Kiểm tra phiên video lưu thời điểm frame và đóng đúng cách.
     def test_video_playback_session_records_positions_and_closes(self):
         class FakePredictor:
             classes=['lion']
+            # Khởi tạo dữ liệu và cấu hình cho đối tượng.
             def __init__(self):self.calls=0
+            # Dự đoán nhãn và xác suất cho một ảnh.
             def predict(self,image):
                 self.calls+=1
                 return dict(class_id=0,class_name='lion',confidence=90.,probabilities=[1.],status='classified',inference_ms=1.,detections=[])

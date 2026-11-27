@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "provider": "kaggle",
+  "dataset": "vtan2405/wildtrack-ai-lab03-model-weights",
+  "version": 1,
+  "files": {
+    "checkpoint": "wildtrack-vision.pt",
+    "detector": "MDV6-yolov10-e-1280.pt"
+  }
+}

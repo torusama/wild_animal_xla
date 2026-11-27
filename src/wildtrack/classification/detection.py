@@ -8,6 +8,7 @@ from PIL import Image
 
 
 class AnimalDetector:
+    # Nạp MegaDetector và cấu hình ngưỡng phát hiện.
     def __init__(self, weights, device='cpu', threshold=.2):
         from ultralytics import YOLO
         self.model = YOLO(str(weights))
@@ -16,6 +17,7 @@ class AnimalDetector:
         self.device = device
         self.threshold = threshold
 
+    # Tìm các vùng động vật bằng MegaDetector.
     def detect(self, image):
         # PIL is explicitly RGB; numpy inputs to Ultralytics are interpreted as BGR.
         result = self.model.predict(Image.fromarray(image), imgsz=1280,
@@ -25,6 +27,7 @@ class AnimalDetector:
                 for row in result.boxes.data.cpu().tolist()]
 
 
+# Giới hạn vùng crop trong ảnh và thêm phần đệm.
 def crop_bounds(box, width, height, padding=.1):
     if len(box) != 4 or not all(math.isfinite(v) for v in box):
         return None
@@ -39,12 +42,14 @@ def crop_bounds(box, width, height, padding=.1):
 
 class ScenePredictor:
     """Abstain on missing proposals; classify each proposal, never the whole scene."""
+    # Ghép detector với classifier và ngưỡng chấp nhận loài.
     def __init__(self, classifier, detector, species_threshold=.6):
         self.classifier = classifier
         self.detector = detector
         self.classes = classifier.classes
         self.species_threshold = species_threshold
 
+    # Dự đoán nhãn và xác suất cho một ảnh.
     def predict(self, image):
         start=time.perf_counter()
         proposals=self.detector.detect(image)
@@ -55,6 +60,7 @@ class ScenePredictor:
         result['inference_ms']=(time.perf_counter()-start)*1000
         return result
 
+    # Phân loại các vùng động vật đã được xác định.
     def predict_with_proposals(self, image, proposals):
         """Reclassify edited pixels using boxes from an aligned source image."""
         start = time.perf_counter()
@@ -94,6 +100,7 @@ class ScenePredictor:
         return result
 
 
+# Vẽ bounding box và nhãn dự đoán lên ảnh.
 def annotate_detections(image, prediction):
     output = np.asarray(image).copy()
     height, width = output.shape[:2]

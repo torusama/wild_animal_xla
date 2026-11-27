@@ -22,16 +22,22 @@ MEMBER = 'speciesnet/independent_classifier.csv'
 
 
 class RangeReader(io.RawIOBase):
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self):
         self.position = 0
         self.session = requests.Session()
 
+    # Cho biết nguồn dữ liệu hỗ trợ thay đổi vị trí đọc.
     def seekable(self): return True
+    # Cho biết nguồn dữ liệu có thể đọc được.
     def readable(self): return True
+    # Trả vị trí đọc hiện tại trong nguồn dữ liệu.
     def tell(self): return self.position
+    # Chuyển vị trí đọc trong nguồn dữ liệu.
     def seek(self, offset, whence=0):
         self.position = offset if whence == 0 else self.position + offset if whence == 1 else SIZE + offset
         return self.position
+    # Đọc một đoạn dữ liệu từ nguồn HTTP hỗ trợ Range.
     def read(self, n=-1):
         if n < 0: n = SIZE - self.position
         if not n: return b''
@@ -44,6 +50,7 @@ class RangeReader(io.RawIOBase):
         return content
 
 
+# Lấy một file từ kho dữ liệu từ xa.
 def download_member(output):
     remote = RangeReader()
     with zipfile.ZipFile(remote) as archive:
@@ -69,6 +76,7 @@ def download_member(output):
     print('Published CSV verified by ZIP CRC', flush=True)
 
 
+# Đánh giá đối chiếu nhãn trên các crop ngoài nguồn.
 def main():
     out = ROOT / 'results/dataset/label_triage_20261125'
     out.mkdir(parents=True, exist_ok=True)

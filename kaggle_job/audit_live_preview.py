@@ -21,22 +21,28 @@ OUT=ROOT/'results/convnext_live_preview_20261126'
 
 
 class PacedFrame:
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self):
         self.frame=cv2.imread(str(ROOT/'results/giraffe_live_audit_20261126/frame_1_original_image.jpg'));self.index=0;self.closed=False
+    # Kiểm tra nguồn video đã mở thành công hay chưa.
     def isOpened(self):return not self.closed
+    # Tạo frame giả lập chuyển động từ ảnh đã lưu.
     def read(self):
         time.sleep(.07);self.index+=1
         shift=round(10*np.sin(self.index/45))
         return True,cv2.warpAffine(self.frame,np.array([[1.,0.,shift],[0.,1.,0.]]),(self.frame.shape[1],self.frame.shape[0]),borderMode=cv2.BORDER_REFLECT)
+    # Giải phóng nguồn video đang giữ.
     def release(self):self.closed=True
 
 
+# Kiểm tra tốc độ preview khi model đang suy luận.
 def main():
     OUT.mkdir(exist_ok=True)
     classifier=Predictor(ROOT/'results/convnext_calibration_20261126/best.pt',device='cpu')
     scene=ScenePredictor(classifier,AnimalDetector(ROOT/'models/detection/MDV6-yolov10-e-1280.pt'))
     session=LiveSession('http://camera.local/preview-audit',FilterConfig(),scene,threading.Lock(),capture_factory=lambda _:PacedFrame())
     frame_times=[];rendered_with_boxes=[];inferences={};errors=[]
+    # Đọc liên tục các frame preview để đo tốc độ.
     def consume():
         try:
             for jpeg in session.preview_frames():

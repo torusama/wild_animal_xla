@@ -9,6 +9,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[1]
 
 
+# Đóng gói các crop detector đã được chấp nhận.
 def main():
     source=ROOT/'data/detector_crop_review_20261126'
     decisions=json.loads((source/'review_decisions.json').read_text())

@@ -14,6 +14,7 @@ import kaggle_job.train_context_pilot as context
 from wildtrack.classification.model import Predictor
 
 
+# Đánh giá ảnh hưởng của BatchNorm trên dữ liệu kiểm tra.
 def main():
     torch.set_num_threads(4);torch.manual_seed(42);random.seed(42);np.random.seed(42)
     context.ROOT=ROOT/'data/openimages_context_20261126'

@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / 'data/metadata/python_deps'))
 import ijson
 
 
+# Chuẩn bị thông tin bounding box cho thí nghiệm crop.
 def main():
     with (ROOT / 'data/kaggle_presence_pilot_20261124/pilot_manifest.csv').open(encoding='utf-8', newline='') as stream:
         rows = list(csv.DictReader(stream))

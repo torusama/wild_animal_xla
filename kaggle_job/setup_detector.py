@@ -9,6 +9,7 @@ URL='https://zenodo.org/api/records/15398270/files/MDV6-yolov10-c.pt/content'
 EXPECTED_MD5='1ecc38fbe462320ea33bf3c57e9e1561'
 
 
+# Tải weights MegaDetector và xác minh mã băm.
 def main():
     out=ROOT/'models/detection';out.mkdir(parents=True,exist_ok=True)
     path=out/'MDV6-yolov10-c.pt'

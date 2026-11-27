@@ -19,6 +19,7 @@ prepare_spec.loader.exec_module(prepare_job)
 
 
 class OpenImagesJobTests(unittest.TestCase):
+    # Kiểm tra gói train cần review và không chứa tập test.
     def test_packaging_requires_review_and_excludes_test(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp); dataset = root / 'candidates'; dataset.mkdir()
@@ -34,6 +35,7 @@ class OpenImagesJobTests(unittest.TestCase):
                 reviews.append({'ImageID': image_id, 'class_name': cls, 'normalized_sha256': sha,
                                 'decision': 'accept', 'reviewer': 'fixture'})
                 attribution.append({'ImageID': image_id, 'license': 'fixture', 'author': 'fixture', 'source_url': 'fixture'})
+            # Ghi dữ liệu giả lập để kiểm tra luồng lưu file.
             def write(path, records):
                 with path.open('w', newline='', encoding='utf-8') as f:
                     writer = csv.DictWriter(f, fieldnames=records[0]); writer.writeheader(); writer.writerows(records)
@@ -52,6 +54,7 @@ class OpenImagesJobTests(unittest.TestCase):
                 archive.extractall(unpacked)
             self.assertEqual(len(job.validate(unpacked)), 36)
 
+    # Kiểm tra ảnh được chấp nhận và không thay nội dung.
     def test_requires_accepted_review_and_unchanged_images(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -74,6 +77,7 @@ class OpenImagesJobTests(unittest.TestCase):
             with manifest.open('w', newline='') as f:
                 writer = csv.DictWriter(f, fieldnames=records[0]); writer.writeheader(); writer.writerows(records)
             review = root / 'data/manifests/review.csv'
+            # Ghi các quyết định review giả lập.
             def write_reviews(reject_first=False):
                 with review.open('w', newline='') as f:
                     writer = csv.DictWriter(f, fieldnames=['id', 'sha256', 'class_slug', 'decision'])

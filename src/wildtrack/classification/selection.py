@@ -3,6 +3,7 @@ import hashlib
 import json
 
 
+# Đọc đường dẫn và hash của model được chấp nhận.
 def scene_assets(root):
     baseline=dict(checkpoint=root/'models/wildtrack-vision.pt',
                   detector=root/'models/detection/MDV6-yolov10-e-1280.pt',version='unconfigured')
@@ -28,6 +29,7 @@ def scene_assets(root):
     return assets
 
 
+# Xác minh weights đúng với cấu hình đã chọn.
 def verify_scene_assets(assets):
     for key in ('checkpoint','detector'):
         expected=assets.get(key+'_sha256')

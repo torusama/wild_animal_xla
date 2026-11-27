@@ -14,11 +14,13 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT/'data/openimages_context_20261126'
 
 
+# Tạo tight crop và context view từ nguồn đã review.
 def main():
     if OUTPUT.exists():
         raise FileExistsError(OUTPUT)
     source = ROOT/'data/openimages_18_animals_v7'
     candidate = ROOT/'data/openimages_18_candidate_normalized_20261126'
+    # Đọc bảng metadata CSV cần cho context crop.
     def read(path):
         with path.open(encoding='utf-8', newline='') as f:
             return list(csv.DictReader(f))

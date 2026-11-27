@@ -1,0 +1,22 @@
+{
+  "baseline": {
+    "0": 0.93117440119408,
+    "1": 0.39629629629629626
+  },
+  "baseline_sha256": "2af6ebd2ad372d32a11568657eb54eb6d5732d2d372cc322fc373444771a59b4",
+  "selected": {
+    "seed": 42,
+    "epoch": 70,
+    "bias": -2.522825241088867,
+    "tight_macro_f1": 0.9552506437263223,
+    "detector_macro_f1": 0.5925925925925926,
+    "outside_recall": 0.9882352941176471,
+    "background_recall": 1.0,
+    "known_rejected": 0.0486322188449848,
+    "score": 0.9941176470588236
+  },
+  "test_used": false,
+  "method": "Frozen ImageNet ConvNeXt Tiny; 19-output linear probe; tight/context/detector training views; diverse unknown categories; validation unknown-logit bias calibration",
+  "feature_source": "https://docs.pytorch.org/vision/stable/models/generated/torchvision.models.convnext_tiny.html",
+  "limits": "AI-reviewed limited negatives; reused validation for selecting head/threshold; diagnostic source IDs excluded. Requires post-training scene evaluation."
+}

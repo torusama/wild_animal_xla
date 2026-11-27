@@ -14,6 +14,7 @@ from wildtrack.classification.detection import AnimalDetector, ScenePredictor, a
 ROOT=Path(__file__).resolve().parents[1]
 
 
+# Đánh giá model ứng viên trên các cảnh ngoài dữ liệu.
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('checkpoint',type=Path);p.add_argument('--output',type=Path,required=True);args=p.parse_args()
     torch.set_num_threads(4);args.output.mkdir(parents=True,exist_ok=True)

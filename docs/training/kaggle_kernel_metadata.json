@@ -1,0 +1,26 @@
+{
+  "id": "vtan2405/wildtrack-convnext-open-pilot",
+  "id_no": 147604683,
+  "title": "Wildtrack Convnext Open Pilot",
+  "code_file": "wildtrack-convnext-open-pilot.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": false,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "vtan2405/wild-animals-18-context-20261126",
+    "vtan2405/wildtrack-detector-crops-20261126",
+    "vtan2405/wildtrack-diverse-unknown-20261126",
+    "vtan2405/wildtrack-reviewed-unknown-20261126"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "machine_shape": "NvidiaTeslaT4"
+}

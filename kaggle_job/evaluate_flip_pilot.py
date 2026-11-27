@@ -17,6 +17,7 @@ EXPECTED_SHA='abf2b50ac918be13f78184c456ab5857758b0c2fcac6079c62818fd8770bfb7d'
 EXPECTED_BASELINE_F1=0.7891980969017777
 
 
+# Đo ảnh hưởng của phép lật ảnh đối với model thử nghiệm.
 def main():
     if not torch.cuda.is_available(): raise RuntimeError('Kaggle GPU unavailable')
     if OUTPUT.exists(): raise RuntimeError('Output exists; preserve previous run')
@@ -50,6 +51,7 @@ def main():
     from PIL import Image,ImageOps
     from torchvision import transforms
     class Letterbox384:
+        # Áp dụng phép tiền xử lý đã cấu hình lên ảnh đầu vào.
         def __call__(self,image):return ImageOps.pad(image.convert('RGB'),(384,384),method=Image.Resampling.BILINEAR,color=(0,0,0))
     transform=transforms.Compose([Letterbox384(),transforms.ToTensor(),transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
     dataset=ImageFolder(source/'data/processed/val',transform=transform)

@@ -18,6 +18,7 @@ CLASSES = {'antelope', 'camel', 'cheetah', 'crocodile', 'deer', 'dolphin', 'elep
            'snake', 'squirrel', 'tiger', 'whale'}
 
 
+# Kiểm tra dữ liệu và điều kiện đầu vào trước khi chạy.
 def validate(root):
     summary = json.loads((root / 'results/dataset/final_summary.json').read_text(encoding='utf-8'))
     if summary.get('review') != 'individual accept only' or summary.get('dataset') != 'openimages_18_animals_v7' or summary.get('official_metrics') is not False:
@@ -62,6 +63,7 @@ def validate(root):
     return manifest
 
 
+# Huấn luyện model theo dữ liệu và cấu hình đầu vào.
 def main():
     archives = list(INPUT.rglob('wild-animals-18-reviewed.zip'))
     if len(archives) > 1:

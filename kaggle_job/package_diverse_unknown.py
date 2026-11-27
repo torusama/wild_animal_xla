@@ -20,11 +20,13 @@ REJECT={6:'Spotted big cat: overlaps target taxonomy; cannot safely label Unknow
         173:'Lemur: overlaps broad monkey target',196:'Small indistinct fragment',202:'Depiction',223:'Body fragment'}
 
 
+# Tạo hash cảm nhận để tìm ảnh gần trùng nhau.
 def dhash(path):
     with Image.open(path) as im:a=np.asarray(im.convert('L').resize((9,8)))
     return int.from_bytes(np.packbits(a[:,1:]>a[:,:-1]).tobytes(),'big')
 
 
+# Đóng gói các mẫu Unknown bổ sung đã review.
 def main():
     OUT.mkdir(exist_ok=True);dataset=OUT/'dataset';dataset.mkdir(exist_ok=True)
     order=json.loads((SOURCE/'review_order.json').read_text())

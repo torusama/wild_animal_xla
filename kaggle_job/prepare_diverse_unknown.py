@@ -20,6 +20,7 @@ CLASSES={'/m/01yrx':'cat','/m/0bt9lr':'dog','/m/0306r':'fox','/m/09f20':'hippopo
          '/m/0cydv':'caterpillar','/m/0120dh':'sea_turtle','/m/03fj2':'goldfish','/m/0d8zb':'jellyfish'}
 
 
+# Chuẩn bị mẫu Unknown từ nhiều nhóm động vật khác.
 def main():
     OUT.mkdir(exist_ok=True)
     groups={n:{} for n in CLASSES.values()}
@@ -44,6 +45,7 @@ def main():
         meta_path.write_text(json.dumps(metadata,indent=2),encoding='utf-8')
     metadata=json.loads(meta_path.read_text(encoding='utf-8'))
     if not ids.issubset(metadata):raise ValueError('Missing source attribution')
+    # Tải ảnh nguồn và kiểm tra dữ liệu nhận được.
     def fetch(r):
         ident=r['ImageID'];meta=metadata[ident];record=dict(id=ident,source_class=r['source_class'],split=r['split'],decision='pending',
             author=meta['Author'],license=meta['License'],source_url=meta['OriginalLandingURL'],reviewer='')

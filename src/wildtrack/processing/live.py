@@ -17,16 +17,19 @@ from wildtrack.classification.detection import annotate_detections
 
 class StreamResolutionError(Exception):
     """A safe, user-facing stream resolution error without signed URLs."""
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self, message, source_type=None):
         super().__init__(message)
         self.source_type = source_type
 
 
+# Kiểm tra URL có thuộc nguồn YouTube hay không.
 def is_youtube_url(url):
     host = (urlsplit(url).hostname or '').lower().rstrip('.')
     return host in ('youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be', 'www.youtu.be')
 
 
+# Tìm URL phát trực tiếp từ nguồn được cung cấp.
 def resolve_stream_url(url, *, with_metadata=False):
     """Resolve a public YouTube page to a playable HLS video URL."""
     if not is_youtube_url(url):
@@ -37,8 +40,11 @@ def resolve_stream_url(url, *, with_metadata=False):
         raise StreamResolutionError('Thiếu yt-dlp. Chạy lại lệnh setup để cài thư viện.') from exc
 
     class QuietLogger:
+        # Bỏ qua thông báo debug không cần hiện trên giao diện.
         def debug(self, message): pass
+        # Nhận cảnh báo từ bộ đọc nguồn video.
         def warning(self, message): pass
+        # Nhận lỗi từ bộ đọc nguồn video.
         def error(self, message): pass
 
     options = {'quiet':True, 'no_warnings':True, 'noplaylist':True, 'skip_download':True,
@@ -69,6 +75,7 @@ def resolve_stream_url(url, *, with_metadata=False):
     return (result, source_type) if with_metadata else result
 
 
+# Kiểm tra định dạng và giao thức URL stream.
 def validate_stream_url(url):
     if len(url) > 2048 or any(ord(c) < 32 or ord(c) == 127 for c in url):
         raise ValueError('Đường dẫn stream không hợp lệ')
@@ -82,6 +89,7 @@ def validate_stream_url(url):
     return url
 
 
+# Mã hóa frame thành JPEG để gửi xem trước.
 def encode_jpeg(image):
     buf = io.BytesIO()
     Image.fromarray(image).save(buf, format='JPEG', quality=80)
@@ -90,18 +98,21 @@ def encode_jpeg(image):
 
 class PreviewTracker:
     """Carry recent detections forward with optical flow, dropping lost tracks."""
+    # Khởi tạo bộ giữ vị trí khung trên preview.
     def __init__(self):
         self.result_seq = None
         self.previous_gray = None
         self.tracks = []
         self.captured_at = None
 
+    # Xóa các vị trí đang theo dõi trên preview.
     def reset(self):
         self.result_seq = None
         self.previous_gray = None
         self.tracks = []
         self.captured_at = None
 
+    # Cập nhật các vùng theo dõi từ frame mới.
     def update(self, frame, result, frame_time):
         full_height, full_width = frame.shape[:2]
         scale = min(1., 640 / max(full_width, full_height))
@@ -179,6 +190,7 @@ class PreviewTracker:
 
 class LiveSession:
     """One decoder plus one inference worker; no queued historical frames."""
+    # Khởi tạo trạng thái, bộ đọc và bộ xử lý livestream.
     def __init__(self, url, config, predictor, predictor_lock, *, capture_factory=None):
         self.url = validate_stream_url(url)
         self.config = config
@@ -207,15 +219,18 @@ class LiveSession:
         self.reader = threading.Thread(target=self._read, daemon=True)
         self.worker = threading.Thread(target=self._process, daemon=True)
 
+    # Mở nguồn video và cấu hình bộ đệm đọc.
     @staticmethod
     def _open_capture(url):
         params = [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 15000, cv2.CAP_PROP_READ_TIMEOUT_MSEC, 15000]
         return cv2.VideoCapture(url, cv2.CAP_FFMPEG, params)
 
+    # Khởi động các luồng đọc và xử lý livestream.
     def start(self):
         self.reader.start()
         self.worker.start()
 
+    # Dừng các luồng và giải phóng phiên livestream.
     def stop(self):
         self.stop_event.set()
         self.frame_event.set()
@@ -225,6 +240,7 @@ class LiveSession:
             self.result = None
         if self.analysis_finish:self.analysis_finish('stopped')
 
+    # Thay filter và tăng phiên bản cấu hình của stream.
     def update_config(self, config):
         with self.lock:
             self.config = config
@@ -234,6 +250,7 @@ class LiveSession:
                 self.latest_seq += 1
                 self.frame_event.set()
 
+    # Trả trạng thái hiện tại của tài nguyên hoặc phiên xử lý.
     def status(self):
         ready_fn = getattr(self.predictor, 'ready', None)
         model_ready = bool(ready_fn()) if callable(ready_fn) else True
@@ -243,6 +260,7 @@ class LiveSession:
                     'has_frame':self.latest is not None, 'model_ready':model_ready,
                     'analysis_run_id':self.analysis_run_id,'storage_error':self.storage_error}
 
+    # Đồng bộ thời điểm phát video với phiên backend.
     def update_video_time(self, position):
         with self.lock:
             if self.source_type == 'recorded':
@@ -250,6 +268,7 @@ class LiveSession:
                     raise ValueError('Thời điểm video không hợp lệ')
                 self.requested_video_time = position
 
+    # Phát liên tục frame xem trước khi phiên còn hoạt động.
     def preview_frames(self):
         """Stream source frames and track recent detections between inferences."""
         previous = 0
@@ -276,6 +295,7 @@ class LiveSession:
                     previous = seq
             self.stop_event.wait(.03)
 
+    # Đọc frame mới và kết nối lại khi nguồn bị gián đoạn.
     def _read(self):
         failures = 0
         resolution_error = None
@@ -396,6 +416,7 @@ class LiveSession:
             self.frame_event.set()
             if self.analysis_finish:self.analysis_finish('error')
 
+    # Xử lý và phân loại frame mới nhất của stream.
     def _process(self):
         processed_seq = 0
         previous_result_time = None

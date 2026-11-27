@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-27",
+  "dataset_weights": "vtan2405/wildtrack-ai-lab03-model-weights/versions/1",
+  "dataset_media": "vtan2405/wildtrack-ai-lab03-demo-media/versions/2",
+  "fresh_source_zip_without_weights_or_media": true,
+  "no_kaggle_credentials": true,
+  "startup_downloaded_and_verified_both_models": true,
+  "startup_downloaded_and_verified_sample_files": 32,
+  "sample_catalog_items": 24,
+  "all_sample_urls_http_200": true,
+  "all_sample_images_and_videos_decode": true,
+  "actual_combined_lion_classification": true,
+  "second_start_without_download": true,
+  "python_tests": 88,
+  "tests_passed": true,
+  "limits": "Startup integration used installed project Python dependencies; creating a new virtualenv and installing all runtime wheels was not repeated."
+}

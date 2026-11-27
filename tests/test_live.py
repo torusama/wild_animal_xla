@@ -18,26 +18,33 @@ from wildtrack.processing.live import LiveSession, PreviewTracker, StreamResolut
 
 
 class FakeCapture:
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self): self.closed = False
+    # Kiểm tra nguồn video đã mở thành công hay chưa.
     def isOpened(self): return True
+    # Đọc một frame từ nguồn video giả lập.
     def read(self):
         time.sleep(.02)
         return True, np.full((12, 16, 3), 10, dtype=np.uint8)
+    # Giải phóng nguồn video đang giữ.
     def release(self): self.closed = True
 
 
 class FakePredictor:
     classes = ['fixture']
+    # Dự đoán nhãn và xác suất cho một ảnh.
     def predict(self, image):
         return {'class_id':0, 'class_name':'fixture', 'confidence':float(image[0,0,0]),
                 'probabilities':[1.0], 'inference_ms':0}
 
 
 class LiveTests(unittest.TestCase):
+    # Chuẩn bị dữ liệu và môi trường tạm cho kiểm thử.
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.root_patch=patch.object(api,'ROOT',Path(self.temp.name));self.root_patch.start();self.addCleanup(self.root_patch.stop)
 
+    # Kiểm tra preview vẫn chạy khi chưa có kết quả suy luận.
     def test_preview_continues_without_inference_results(self):
         session=LiveSession('http://camera.local/feed',FilterConfig(),FakePredictor(),threading.Lock())
         with session.lock:
@@ -56,6 +63,7 @@ class LiveTests(unittest.TestCase):
         self.assertLess(a.mean(),10);self.assertGreater(b.mean(),245)
         preview.close();session.stop()
 
+    # Kiểm tra box di chuyển và bỏ vùng theo dõi đã mất.
     def test_tracker_moves_box_and_discards_expired_or_lost_detection(self):
         rng=np.random.default_rng(4)
         original=np.zeros((120,160,3),dtype=np.uint8)
@@ -71,6 +79,7 @@ class LiveTests(unittest.TestCase):
         tracker.update(shifted,result,104.0);self.assertEqual(tracker.tracks,[])
         tracker.update(np.zeros_like(original),result,100.6);self.assertEqual(tracker.tracks,[])
 
+    # Kiểm tra thời gian giữ box được giới hạn khi suy luận chậm.
     def test_slow_inference_gets_bounded_tracking_time_after_completion(self):
         original=np.random.default_rng(17).integers(0,255,(80,120,3),dtype=np.uint8)
         encoded=cv2.imencode('.jpg',cv2.cvtColor(original,cv2.COLOR_RGB2BGR))[1].tobytes()
@@ -84,17 +93,20 @@ class LiveTests(unittest.TestCase):
         result['processing_ms']=100000.
         tracker.update(original,result,110.1);self.assertEqual(tracker.tracks,[])
 
+    # Dọn môi trường tạm sau khi kiểm thử.
     def tearDown(self):
         with api.live_sessions_lock:
             for session in api.live_sessions.values(): session.stop()
             api.live_sessions.clear()
 
+    # Kiểm tra chỉ chấp nhận giao thức stream cho phép.
     def test_url_only_accepts_http_https_rtsp(self):
         for url in ('http://localhost:8000/video', 'https://example.com/live.m3u8', 'rtsp://camera.local/live'):
             self.assertEqual(validate_stream_url(url),url)
         for url in ('file:///tmp/video', '0', 'http://', 'http://host:999999/path', 'http://host/\nheader'):
             with self.assertRaises(ValueError): validate_stream_url(url)
 
+    # Kiểm tra YouTube được phân giải HLS và giữ nguồn khác.
     def test_youtube_live_resolves_hls_and_other_streams_are_unchanged(self):
         self.assertFalse(is_youtube_url('https://youtube.com.attacker.example/watch?v=x'))
         self.assertEqual(resolve_stream_url('rtsp://camera.local/feed'),'rtsp://camera.local/feed')
@@ -113,12 +125,16 @@ class LiveTests(unittest.TestCase):
             info['live_status']='is_upcoming'
             with self.assertRaises(StreamResolutionError): resolve_stream_url('https://youtu.be/test')
 
+    # Kiểm tra frame video ghi sẵn đi theo vị trí yêu cầu.
     def test_recorded_frames_follow_requested_video_position(self):
         class SeekableCapture(FakeCapture):
+            # Khởi tạo dữ liệu và cấu hình cho đối tượng.
             def __init__(self): super().__init__();self.position=0
+            # Ghi tham số của nguồn video giả lập.
             def set(self, prop, value):
                 if prop!=cv2.CAP_PROP_POS_MSEC:return False
                 self.position=value;return True
+            # Lấy tham số của nguồn video giả lập.
             def get(self, prop): return self.position if prop==cv2.CAP_PROP_POS_MSEC else 0
         session=LiveSession('https://youtu.be/fixture',FilterConfig(),FakePredictor(),threading.Lock(),capture_factory=lambda _:SeekableCapture())
         with patch('wildtrack.processing.live.resolve_stream_url',return_value=('http://video/stream','recorded')):
@@ -148,8 +164,10 @@ class LiveTests(unittest.TestCase):
             self.assertEqual(state['result']['processed']['confidence'],30)
             session.stop()
 
+    # Kiểm tra nguồn lỗi không giữ kết quả cũ trên giao diện.
     def test_unreachable_stream_ends_with_error_and_no_stale_result(self):
         class ClosedCapture(FakeCapture):
+            # Kiểm tra nguồn video đã mở thành công hay chưa.
             def isOpened(self): return False
         session=LiveSession('http://camera.local/feed',FilterConfig(),FakePredictor(),threading.Lock(),capture_factory=lambda _:ClosedCapture())
         session.start()
@@ -159,6 +177,7 @@ class LiveTests(unittest.TestCase):
         self.assertIsNone(session.status()['result'])
         session.stop()
 
+    # Kiểm tra video YouTube ghi sẵn được báo đúng trạng thái.
     def test_recorded_youtube_is_reported_as_recorded(self):
         session=LiveSession('https://www.youtube.com/watch?v=fixture',FilterConfig(),FakePredictor(),threading.Lock(),capture_factory=lambda _:FakeCapture())
         with patch('wildtrack.processing.live.resolve_stream_url',side_effect=StreamResolutionError('recorded video','recorded')):
@@ -170,10 +189,13 @@ class LiveTests(unittest.TestCase):
         self.assertIsNone(state['result'])
         session.stop()
 
+    # Kiểm tra API đọc stream, đổi filter và dừng phiên.
     def test_api_reads_live_frames_applies_updated_filter_and_stops(self):
         captures=[]
         class FixtureSession(LiveSession):
+            # Khởi tạo dữ liệu và cấu hình cho đối tượng.
             def __init__(self, url, config, predictor, lock):
+                # Mở nguồn video giả lập cho kiểm thử.
                 def open_capture(_):
                     capture=FakeCapture();captures.append(capture);return capture
                 super().__init__(url, config, predictor, lock, capture_factory=open_capture)
@@ -214,17 +236,22 @@ class LiveTests(unittest.TestCase):
                 time.sleep(.02)
             self.assertTrue(captures[0].closed)
 
+    # Kiểm tra frame đổi màu được phân loại lại trên box gốc.
     def test_color_filter_reclassifies_live_frame_using_original_boxes(self):
         class ReferencePredictor:
             classes=['source','edited']
+            # Khởi tạo dữ liệu và cấu hình cho đối tượng.
             def __init__(self): self.reclassified=[]
+            # Tạo kết quả dự đoán giả lập có bounding box.
             def _prediction(self,class_id,class_name,detections):
                 return dict(class_id=class_id,class_name=class_name,confidence=90.,
                             probabilities=[1.-class_id,class_id],inference_ms=1.,detections=detections)
+            # Dự đoán nhãn và xác suất cho một ảnh.
             def predict(self,image):
                 detection=dict(box=[2,2,10,10],detector_confidence=.9,status='classified',
                                class_id=0,class_name='source',confidence=90.)
                 return self._prediction(0,'source',[detection])
+            # Phân loại các vùng động vật đã được xác định.
             def predict_with_proposals(self,image,proposals):
                 self.reclassified.append((image.copy(),proposals))
                 detection=dict(proposals[0],status='classified',class_id=1,
@@ -254,6 +281,7 @@ class LiveTests(unittest.TestCase):
         finally:
             session.stop()
 
+    # Kiểm tra preview cập nhật dù mã frame không đổi.
     def test_preview_emits_updated_result_even_when_frame_seq_unchanged(self):
         frame = np.full((64, 96, 3), 80, dtype=np.uint8)
         encoded = cv2.imencode('.jpg', cv2.cvtColor(frame, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])[1].tobytes()
@@ -281,6 +309,7 @@ class LiveTests(unittest.TestCase):
         preview.close()
         session.stop()
 
+    # Kiểm tra vẽ box sát biên không đổi kích thước ảnh.
     def test_annotate_detections_preserves_dimensions_for_edge_boxes(self):
         image = np.zeros((100, 160, 3), dtype=np.uint8)
         prediction = {'detections': [
@@ -291,22 +320,27 @@ class LiveTests(unittest.TestCase):
         self.assertEqual(annotated.shape, image.shape)
         self.assertGreater(annotated.sum(), 0)
 
+    # Kiểm tra bước tiến nhỏ dùng cách đọc frame tuần tự.
     def test_recorded_small_forward_step_uses_sequential_grab(self):
         class GrabCapture(FakeCapture):
+            # Khởi tạo dữ liệu và cấu hình cho đối tượng.
             def __init__(self):
                 super().__init__()
                 self.position = 0.0
                 self.seeks = 0
                 self.grabs = 0
+            # Ghi tham số của nguồn video giả lập.
             def set(self, prop, value):
                 if prop != cv2.CAP_PROP_POS_MSEC: return False
                 self.seeks += 1
                 self.position = value
                 return True
+            # Tiến một frame trong nguồn video giả lập.
             def grab(self):
                 self.grabs += 1
                 self.position += 500.0
                 return True
+            # Lấy tham số của nguồn video giả lập.
             def get(self, prop):
                 return self.position if prop == cv2.CAP_PROP_POS_MSEC else 0.0
 
@@ -332,6 +366,7 @@ class LiveTests(unittest.TestCase):
             self.assertGreater(capture.grabs, 0)
             session.stop()
 
+    # Kiểm tra nạp model nền không gây khóa luồng.
     def test_async_predictor_reports_ready_state_and_resolves_without_deadlock(self):
         fut = Future()
         async_pred = api._AsyncPredictor(fut)
@@ -352,6 +387,7 @@ class LiveTests(unittest.TestCase):
         self.assertEqual((st['result']['frame_width'], st['result']['frame_height']), (16, 12))
         session.stop()
 
+    # Kiểm tra API nạp trước model và tài nguyên trang live.
     def test_warmup_endpoint_and_live_page_assets(self):
         client = TestClient(api.app)
         page = client.get('/')

@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 
+# Cách ly các mẫu không đạt điều kiện chọn dữ liệu.
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('dataset', type=Path)

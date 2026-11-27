@@ -15,6 +15,10 @@ __pycache__/
 /data/
 /results/
 
+# Demo media is restored from the pinned public Kaggle bundle at startup.
+/web/samples/*.jpg
+/web/samples/*.mp4
+
 # Model weights stay local. Small metadata files remain available for the report
 /models/*
 !/models/scene_selection.json

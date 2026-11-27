@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-27",
+  "source_review": "Local source inspection; GitNexus registry had no index for wild_animal_xla",
+  "python_tests": {
+    "command": "python -X utf8 -m unittest discover -s tests -q",
+    "environment": {
+      "PYTHONPATH": "src",
+      "OPENBLAS_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1"
+    },
+    "tests": 93,
+    "passed": true,
+    "prior_parallel_run": "One OpenBLAS memory allocation failure while the model study was running; final isolated run passed",
+    "media_fixture": "Actual media decoded in a temporary directory without restoring project assets."
+  },
+  "lab01_comparison": {
+    "source": "24127318_Lab01.zip/source/24127318.py",
+    "method": "Execute original color function ASTs on a fixed-seed uint8 RGB random image and compare arrays",
+    "brightness_nonnegative": "pixel-exact",
+    "contrast": "pixel-exact",
+    "logarithm": "pixel-exact",
+    "histogram": "pixel-exact",
+    "negative_brightness": "Intentionally repaired signed arithmetic; regression test passed"
+  },
+  "browser_checks": {
+    "browser_video_sampling.py": "passed; six sampled frames at seconds 0 through 5 with mocked slow inference",
+    "browser_video_export.py": "passed; controls, filter payload, download links and five-second timeline; HTTP inference mocked"
+  },
+  "real_http": {
+    "combined_image_with_histogram": "passed; actual lion label on both branches and grayscale RGB processed image",
+    "video_export": "passed; 72 output frames, decodable MP4, audio omitted; classification disabled for this export smoke"
+  },
+  "experiments": {
+    "crop_classifier": "results/filter_study/lab03_current_crops/summary.csv; all 329 validation crops, six conditions",
+    "full_scene_pipeline": "results/filter_study/scene_demo/results.json; three demo scenes, four conditions; detector rerun each time",
+    "limits": "Validation reused for model selection/calibration. Demo scene labels are not independently verified ground truth. No new training or independent test evaluation was performed."
+  },
+  "zip_verification": "Source ZIP omits PT weights and JPG/MP4 sample binaries. It retains automatic Kaggle downloads. CRC and SHA256 sidecar verified.",
+  "kaggle_startup": "See docs/kaggle_startup_validation.json: fresh ZIP anonymously restored both models and 32 demo media files, decoded samples, classified lion and reused local files on second startup.",
+  "dataset_preparation": "Python CLI validated against the real selected backup: 3,114 training views. See docs/dataset_validation.json. No local notebook required."
+}

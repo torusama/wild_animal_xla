@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-27",
+  "command": "python -m wildtrack.dataset --backup <accepted-backup.zip>",
+  "backup_sha256_verified": true,
+  "training_view_hashes_checked": 3114,
+  "known_source_splits": {
+    "train": 1150,
+    "val": 329
+  },
+  "training_views": {
+    "train:known_tight": 1143,
+    "train:known_context": 1143,
+    "val:known_tight": 329,
+    "train:known_detector": 68,
+    "val:known_detector": 22,
+    "train:unknown": 283,
+    "val:unknown": 126
+  },
+  "used_temporary_project": true,
+  "training_or_calibration_executed": false,
+  "notebook_required": false
+}

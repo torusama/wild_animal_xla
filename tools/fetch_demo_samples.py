@@ -43,6 +43,7 @@ session = requests.Session()
 session.headers['User-Agent'] = 'WildTrackSamplePicker/1.0 (educational research demo; Wikimedia Commons sources)'
 
 
+# Bỏ thẻ HTML để giữ lại nội dung nguồn ảnh.
 def plain(value):
     return html.unescape(re.sub(r'<[^>]+>', '', value)).strip()
 

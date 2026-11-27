@@ -8,6 +8,7 @@ from pathlib import Path
 from wildtrack.preprocess_audit import verify
 
 
+# Kiểm tra lại tính toàn vẹn và trùng lặp của dữ liệu.
 def main():
     root = Path(__file__).resolve().parents[2]
     stage = (root / 'data/staging').resolve()

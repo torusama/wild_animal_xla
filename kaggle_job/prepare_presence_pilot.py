@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 
+# Tính mã băm của file phục vụ kiểm tra dữ liệu.
 def digest(path):
     h=hashlib.sha256()
     with path.open('rb') as f:
@@ -17,6 +18,7 @@ def digest(path):
     return h.hexdigest()
 
 
+# Chọn mẫu theo lớp, split và điều kiện kiểm tra.
 def select(root, seed=42):
     review=pd.read_csv(root/'data/manifests/review.csv',dtype={'id':str,'sha256':str,'raw_sha256':str,'dhash':str,'camera':str,'seq':str,'group_id':str},keep_default_na=False)
     scores=pd.read_csv(root/'results/dataset/precomputed_presence_audit.csv',dtype={'id':str},keep_default_na=False)
@@ -30,7 +32,9 @@ def select(root, seed=42):
     if len(classes)!=31 or set(data.split)!={'train','val','test'}:raise ValueError('Unexpected plan')
     seen={k:set() for k in ('sha256','raw_sha256','dhash')}
     protected_test={k:set(data.loc[data.split=='test',k]) for k in seen}
+    # Loại các mẫu trùng định danh hoặc nguồn ảnh.
     def unique(row):return all(getattr(row,k) not in seen[k] for k in seen)
+    # Ghi lại định danh đã dùng để tránh chọn trùng.
     def remember(row):
         for k in seen:seen[k].add(getattr(row,k))
     chosen=[];rng=np.random.default_rng(seed)
@@ -77,6 +81,7 @@ def select(root, seed=42):
     return result, classes, data
 
 
+# Chuẩn bị dữ liệu thử nghiệm hiện diện động vật cũ.
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1])

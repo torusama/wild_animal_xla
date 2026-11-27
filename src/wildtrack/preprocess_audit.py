@@ -11,6 +11,7 @@ from PIL import Image, UnidentifiedImageError
 from tqdm import tqdm
 
 
+# Kiểm tra hash, kích thước và khả năng đọc ảnh.
 def verify(item):
     path, expected = item
     try:
@@ -29,6 +30,7 @@ def verify(item):
     except (OSError,ValueError,UnidentifiedImageError,Image.DecompressionBombError): return 'decode_error'
 
 
+# Kiểm tra file ảnh, hash và các mẫu có dấu hiệu trùng.
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[2])

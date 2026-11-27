@@ -7,6 +7,7 @@ const liveFramesLimit=12;
 $('#live-scroll-prev').addEventListener('click',()=>$('#live-frame-list').scrollBy({left:-310,behavior:'smooth'}));
 $('#live-scroll-next').addEventListener('click',()=>$('#live-frame-list').scrollBy({left:310,behavior:'smooth'}));
 
+// Yêu cầu nạp trước model cho livestream.
 function warmupLiveModel(){
   const model=$('#live-model')?.value;
   if(!model)return;
@@ -14,6 +15,7 @@ function warmupLiveModel(){
 }
 $('#live-model').addEventListener('change',warmupLiveModel);
 
+// Xóa các khung nhận diện trên video YouTube.
 function clearYoutubeOverlay(){
   liveLastOverlayResult=null;
   const canvas=$('#live-youtube-overlay');
@@ -23,6 +25,7 @@ function clearYoutubeOverlay(){
   canvas.classList.add('hidden');
 }
 
+// Vẽ box khi kết quả còn khớp thời điểm phát.
 function drawYoutubeOverlay(result){
   const canvas=$('#live-youtube-overlay'),player=$('#live-youtube-player');
   if(!canvas||!player||player.classList.contains('hidden')){clearYoutubeOverlay();return}
@@ -68,6 +71,7 @@ function drawYoutubeOverlay(result){
 }
 window.addEventListener('resize',()=>{if(liveLastOverlayResult&&hasYoutubePlayer())drawYoutubeOverlay(liveLastOverlayResult)});
 
+// Tách mã video từ URL YouTube.
 function youtubeId(raw){
   try{const u=new URL(raw),host=u.hostname.toLowerCase();let id='';
     if(['youtu.be','www.youtu.be'].includes(host))id=u.pathname.split('/')[1];
@@ -76,6 +80,7 @@ function youtubeId(raw){
   }catch{return null}
 }
 
+// Nạp API trình phát YouTube khi cần.
 function loadYoutubeApi(){
   if(window.YT?.Player)return Promise.resolve();
   if(youtubeApiPromise)return youtubeApiPromise;
@@ -88,14 +93,17 @@ function loadYoutubeApi(){
   }).catch(error=>{youtubeApiPromise=null;throw error});
   return youtubeApiPromise;
 }
+// Đưa trình phát đến vị trí trực tiếp của stream.
 function goYoutubeLive(){
   if(!youtubeLiveConfirmed||!youtubePlayer||typeof youtubePlayer.getDuration!=='function')return false;
   try{const end=youtubePlayer.getDuration();if(!Number.isFinite(end)||end<=0)return false;
     youtubePlayer.seekTo(end,true);youtubePlayer.playVideo();return true;
   }catch{return false}
 }
+// Đồng bộ trình phát sau khi YouTube sẵn sàng.
 function syncYoutubeWhenReady(generation){
   clearTimeout(youtubeSyncTimer);let attempts=0;
+  // Kiểm tra trạng thái cần đồng bộ với giao diện.
   function check(){
     if(generation!==liveGeneration||!liveId||youtubeInitialSync)return;
     if(goYoutubeLive()){youtubeInitialSync=true;return}
@@ -105,6 +113,7 @@ function syncYoutubeWhenReady(generation){
 }
 $('#live-go-live').addEventListener('click',()=>{if(!goYoutubeLive())toast('Chưa lấy được thời điểm live, thử lại sau vài giây.',true)});
 
+// Hủy trình phát YouTube và bộ đếm liên quan.
 function disposeYoutubePlayer(){
   const old=$('#live-youtube-player');
   if(!old)return;
@@ -120,6 +129,7 @@ function disposeYoutubePlayer(){
   container.insertBefore(frame,$('#live-youtube-overlay')||$('#live-source-video'));
 }
 
+// Đưa giao diện trình phát về trạng thái ban đầu.
 function resetPlayer(){
   clearTimeout(youtubeSyncTimer);disposeYoutubePlayer();clearYoutubeOverlay();
   youtubeInitialSync=false;youtubeLiveConfirmed=false;youtubeEmbedError=false;liveSourceType=null;liveViewMode='auto';
@@ -129,11 +139,13 @@ function resetPlayer(){
   $('#live-player-empty').classList.remove('hidden');
 }
 
+// Kiểm tra trình phát YouTube có đang hoạt động.
 function hasYoutubePlayer(){
   const player=$('#live-youtube-player');
   return !player.classList.contains('hidden') && !!player.getAttribute('src') && player.getAttribute('src')!=='about:blank';
 }
 
+// Hiển thị lỗi kết nối hoặc đọc livestream.
 function showLiveError(message,sourceType=null){
   const id=liveId;liveId=null;livePending=false;
   clearTimeout(livePollTimer);clearTimeout(liveConfigTimer);liveConfigDirty=false;
@@ -147,6 +159,7 @@ function showLiveError(message,sourceType=null){
   if(!liveSelected)clearLiveFrame();
   if(id)request(`/api/live/${id}/stop`,{method:'POST'}).catch(()=>{});
 }
+// Chọn cách hiển thị preview theo loại nguồn.
 function showSourcePreview(){
   if(!liveId)return;
   liveViewMode='preview';
@@ -158,6 +171,7 @@ function showSourcePreview(){
   else sw.classList.add('hidden');
   $('#live-player-hint').textContent='Video trực tiếp với khung nhận diện theo từng frame; kích thước giữ nguyên theo khung gốc. Luồng trong app không có âm thanh.';
 }
+// Mở trình phát phù hợp với URL đã chọn.
 function startPlayer(url){
   const id=youtubeId(url);
   if(!id){showSourcePreview();return}
@@ -181,17 +195,21 @@ $('#live-preview-switch').addEventListener('click',()=>{
   else startPlayer($('#live-url').value.trim());
 });
 
+// Xóa frame và kết quả livestream đang hiển thị.
 function clearLiveFrame(){
   $('#live-preview').classList.add('hidden');$('#live-empty').classList.remove('hidden');$('#live-results').classList.add('hidden');
   $('#live-snapshot').classList.add('disabled');$('#live-snapshot').removeAttribute('href');$('#live-timing').textContent='Chưa có dữ liệu';
 }
+// Cập nhật trạng thái các nút khi stream chạy hoặc dừng.
 function liveButtons(running){
   $('#live-start').disabled=running;$('#live-stop').disabled=!running;$('#live-model').disabled=running;$('#live-url').disabled=running;
 }
+// Hủy kết quả chỉnh frame đã không còn hợp lệ.
 function invalidateLiveEdit(){
   ++liveEditRevision;clearTimeout(liveEditTimer);liveEditTimer=null;if(liveEditAbort)liveEditAbort.abort();liveEditAbort=null;liveEditClassifying=false;liveEdited=null;
   $('#live-classify-selected').disabled=!liveSelected;$('#live-classify-selected').textContent='Phân loại frame đã chỉnh';
 }
+// Dừng phiên livestream và cập nhật giao diện.
 function stopLive(){
   if(!liveId && !livePending && !hasYoutubePlayer())return;
   ++liveGeneration;++liveRevision;clearTimeout(livePollTimer);clearTimeout(liveConfigTimer);
@@ -221,6 +239,7 @@ $('#live-start').addEventListener('click',async()=>{
   }catch(e){if(generation!==liveGeneration)return;showLiveError(e.message);toast(e.message,true)}
 });
 
+// Lấy trạng thái và frame mới của phiên livestream.
 async function pollLive(generation){
   if(generation!==liveGeneration || !liveId)return;
   const id=liveId,revision=liveRevision;
@@ -305,7 +324,9 @@ async function pollLive(generation){
   }
 }
 
+// Định dạng thời điểm của frame để hiển thị.
 function frameTime(frame){if(frame.video_time!=null){const seconds=Math.max(0,Math.floor(frame.video_time)),h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60,s=seconds%60;return (h?`${h}:`:'')+`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}return frame.captured_at?new Date(frame.captured_at*1000).toLocaleTimeString('vi-VN'):'Vừa nhận'}
+// Cập nhật danh sách frame livestream gần nhất.
 function renderFrameList(){
   const list=$('#live-frame-list');
   if(!liveFrames.length){list.innerHTML='<p class="hint">Chưa có frame.</p>';return}
@@ -313,6 +334,7 @@ function renderFrameList(){
   list.innerHTML=frames.map((f,i)=>`<button class="live-frame-thumb ${liveSelected===f?'selected':''}" data-index="${i}" aria-label="Chọn frame ${escapeHTML(frameTime(f))}"><img src="${f.original_annotated||f.original_image}" alt=""><span>${escapeHTML(frameTime(f))}</span><strong>${escapeHTML(f.original.class_name)} · ${f.original.confidence.toFixed(1)}%</strong></button>`).join('');
   $$('.live-frame-thumb',list).forEach(button=>button.addEventListener('click',()=>selectLiveFrame(frames[Number(button.dataset.index)])));
 }
+// Giữ một frame để xem và chỉnh riêng.
 function selectLiveFrame(frame){
   if(!frame)return;invalidateLiveEdit();liveSelected=frame;$('#live-follow').disabled=!liveId;
   $('#live-classify-selected').disabled=false;$('#live-selection').textContent=`Đang giữ frame ${frameTime(frame)} để chỉnh`;
@@ -323,6 +345,7 @@ $('#live-follow').addEventListener('click',()=>{
   $('#live-selection').textContent='Đang theo dõi frame mới';renderFrameList();if(liveFrames.length)renderLive(liveFrames[0]);
 });
 
+// Hiển thị frame gốc, frame xử lý và dự đoán.
 function renderLive(data){
   const expanded=$$('#live-predictions details').map(el=>el.open), selected=!!liveSelected;
   const compare=selected?!!liveEdited:$('#live-filter-mode').checked;
@@ -344,6 +367,7 @@ function renderLive(data){
   $$('#live-predictions details').forEach((el,i)=>{el.open=!!expanded[i]});
 }
 
+// Chờ thao tác chỉnh rồi cập nhật preview frame.
 function scheduleSelectedPreview(){
   if(!liveSelected)return;
   ++liveEditRevision;
@@ -354,6 +378,7 @@ function scheduleSelectedPreview(){
   $('#live-processed-label').textContent='Đang cập nhật ảnh...';
   if(!liveEditTimer&&!liveEditAbort)liveEditTimer=setTimeout(()=>{liveEditTimer=null;processSelectedFrame(false)},100);
 }
+// Xử lý hoặc phân loại frame livestream được chọn.
 async function processSelectedFrame(classify){
   if(!liveSelected)return;clearTimeout(liveEditTimer);liveEditTimer=null;if(liveEditAbort)liveEditAbort.abort();
   const controller=new AbortController(),frame=liveSelected,revision=liveEditRevision,config=JSON.stringify(configs.live);liveEditAbort=controller;liveEditClassifying=classify;
@@ -370,6 +395,7 @@ async function processSelectedFrame(classify){
 }
 $('#live-classify-selected').addEventListener('click',()=>processSelectedFrame(true));
 
+// Cập nhật frame hoặc stream khi người dùng đổi filter.
 function liveFilterChanged(){
   if(!liveSelected&&liveFrames.length)selectLiveFrame(liveFrames[0]);else if(liveSelected)scheduleSelectedPreview();
   if($('#live-filter-mode').checked)scheduleLiveConfig();
@@ -378,9 +404,11 @@ $('#live-filter-mode').addEventListener('change',()=>{
   $('#live-filter-hint').textContent=$('#live-filter-mode').checked?'Filter áp dụng cho các frame mới; frame đã chọn vẫn chỉnh riêng.':'Filter chỉ áp dụng lên frame đã chọn.';
   scheduleLiveConfig();
 });
+// Gom thay đổi filter trước khi gửi lên server.
 function scheduleLiveConfig(){
   if(!liveId)return;++liveRevision;liveConfigDirty=true;clearTimeout(liveConfigTimer);liveConfigTimer=setTimeout(sendLiveConfig,250);
 }
+// Gửi cấu hình filter mới cho phiên livestream.
 async function sendLiveConfig(){
   if(!liveId||liveConfigBusy||!liveConfigDirty)return;
   liveConfigBusy=true;liveConfigDirty=false;const id=liveId,config=JSON.stringify($('#live-filter-mode').checked?configs.live:defaults);

@@ -21,6 +21,7 @@ WORKERS = 8
 thread_local = threading.local()
 
 
+# Tải ảnh nguồn và kiểm tra dữ liệu nhận được.
 def fetch(image_id):
     session = getattr(thread_local, 'session', None)
     if session is None:
@@ -64,6 +65,7 @@ def fetch(image_id):
             time.sleep(attempt + 1)
 
 
+# Tải ảnh train cho bộ thử nghiệm Open Images.
 def main():
     if not SOURCE.is_file():
         raise FileNotFoundError(f'Missing candidate annotations: {SOURCE}')

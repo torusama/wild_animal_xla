@@ -16,10 +16,12 @@ MODEL_ID='wildtrack'
 MODEL_NAME='WildTrack Vision'
 
 
+# Lấy thời điểm UTC để ghi lịch sử phân tích.
 def utcnow():return datetime.now(timezone.utc).isoformat()
 
 
 class AnalysisStore:
+    # Khởi tạo nơi lưu lịch sử phân tích SQLite.
     def __init__(self,path):
         self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True)
         with self.connect() as db:
@@ -38,6 +40,7 @@ class AnalysisStore:
                 CREATE INDEX IF NOT EXISTS observations_run ON observations(run_id,branch);
             ''')
 
+    # Mở kết nối SQLite và đóng sau khi dùng.
     @contextmanager
     def connect(self):
         db=sqlite3.connect(self.path,timeout=20)
@@ -46,6 +49,7 @@ class AnalysisStore:
             with db:yield db
         finally:db.close()
 
+    # Tạo bản ghi cho một lần phân tích mới.
     def start(self,kind,source,version,config,metadata=None):
         if kind not in ('image','video','live'):raise ValueError('Invalid analysis kind')
         ident=uuid.uuid4().hex
@@ -53,10 +57,12 @@ class AnalysisStore:
             db.execute('INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?)',(ident,kind,str(source)[:500],version,utcnow(),None,'running',json.dumps(config),json.dumps(metadata or {})))
         return ident
 
+    # Đánh dấu các lần chạy bị gián đoạn trước đó.
     def recover_interrupted(self):
         with self.connect() as db:
             db.execute("UPDATE runs SET state='interrupted',finished_at=? WHERE state='running'",(utcnow(),))
 
+    # Hoàn tất lần phân tích và cập nhật metadata.
     def finish(self,ident,state='complete',metadata=None):
         with self.connect() as db:
             row=db.execute('SELECT metadata FROM runs WHERE id=?',(ident,)).fetchone()
@@ -64,6 +70,7 @@ class AnalysisStore:
             merged=json.loads(row['metadata']);merged.update(metadata or {})
             db.execute('UPDATE runs SET state=?,finished_at=?,metadata=? WHERE id=?',(state,utcnow(),json.dumps(merged),ident))
 
+    # Lưu một dự đoán theo frame và nhánh xử lý.
     def record(self,ident,key,branch,prediction,position=None,*,replace=False):
         status=prediction.get('status','uncertain' if prediction.get('is_unknown') else 'classified')
         label=prediction.get('class_name','Unknown')
@@ -74,6 +81,7 @@ class AnalysisStore:
             db.execute(('INSERT OR REPLACE' if replace else 'INSERT OR IGNORE')+' INTO observations VALUES (?,?,?,?,?,?,?,?,?,?,?)',
                        (ident,str(key),branch,utcnow(),position,label,status,confidence,latency,len(prediction.get('detections',[])),json.dumps(prediction,ensure_ascii=False,allow_nan=False)))
 
+    # Đọc lịch sử theo loại, nhánh và khoảng thời gian.
     def read(self,kind='all',branch='original',days=0,run_id=None):
         if kind not in ('all','image','video','live') or branch not in ('original','processed','all'):raise ValueError('Invalid analysis filter')
         clauses=[];params=[]
@@ -89,6 +97,7 @@ class AnalysisStore:
         if branch!='all':observations=[r for r in observations if r['branch']==branch]
         return runs,observations
 
+    # Tổng hợp thống kê từ các dự đoán đã lưu.
     def summary(self,kind='all',branch='original',days=0,run_id=None):
         runs,rows=self.read(kind,branch,days,run_id)
         labels=Counter(r['class_name'] for r in rows if r['status']=='classified')
@@ -122,11 +131,13 @@ class AnalysisStore:
                     plotted_samples=len(plotted),series_downsample_step=step,runs=runs[:100],run_count=len(runs),
                     note='Không có ground truth cho lịch sử sử dụng. Confidence, tần suất nhãn và độ trễ không phải accuracy. Mặc định chỉ đếm nhánh gốc; frame video/live là mẫu suy luận, không phải toàn bộ frame phát.')
 
+    # Chuẩn bị toàn bộ bản ghi để xuất dữ liệu.
     def export(self,kind='all',branch='original',days=0,run_id=None):
         runs,rows=self.read(kind,branch,days,run_id)
         return dict(schema=1,generated_at=utcnow(),runs=runs,observations=[dict(r,payload=json.loads(r['payload'])) for r in rows])
 
 
+# Chuyển các dự đoán đã lưu thành dữ liệu CSV.
 def observations_csv(data):
     out=io.StringIO();writer=csv.writer(out)
     fields=['run_id','sample_key','kind','source','branch','observed_at','position','class_name','status','confidence','inference_ms','box_count']
@@ -138,6 +149,7 @@ def observations_csv(data):
     return '\ufeff'+out.getvalue()
 
 
+# Đọc báo cáo của model đang được chọn.
 def model_report(root):
     path=root/'models/model_report.json'
     return json.loads(path.read_text(encoding='utf-8')) if path.exists() else dict(name=MODEL_NAME,available=False)

@@ -10,6 +10,7 @@ from .filters import FilterConfig, apply_filters, has_geometric_changes
 from wildtrack.classification.detection import annotate_detections
 
 
+# Gộp xác suất dự đoán theo cửa sổ thời gian.
 def aggregate_timeline(predictions, window_seconds=5):
     if not math.isfinite(window_seconds) or window_seconds <= 0:
         raise ValueError('Window must be positive')
@@ -27,6 +28,7 @@ def aggregate_timeline(predictions, window_seconds=5):
     return result
 
 
+# Xử lý từng frame và xuất video so sánh hai nhánh.
 def process_video(source, destination, config, predictor=None, stride=15, window_seconds=5, *, on_prediction=None, inference_lock=None):
     """Yield progress; closing the iterator cancels and releases the codecs.
 

@@ -11,6 +11,7 @@ spec.loader.exec_module(crop_pilot)
 
 
 class CropPilotTests(unittest.TestCase):
+    # Kiểm tra crop từ box chuẩn hóa và giới hạn phần đệm.
     def test_crop_uses_normalized_bbox_and_clips_padding(self):
         image = Image.new('RGB', (200, 100), 'black')
         for x in range(50, 100):
@@ -22,6 +23,7 @@ class CropPilotTests(unittest.TestCase):
         edge = crop_pilot.crop_image(image, (0, 0, .2, .2), padding=.1)
         self.assertEqual(edge.size, (44, 22))
 
+    # Kiểm tra cách xử lý validation khi thiếu bounding box.
     def test_validation_falls_back_when_box_missing(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as directory:

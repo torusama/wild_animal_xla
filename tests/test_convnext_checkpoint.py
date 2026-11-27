@@ -9,6 +9,7 @@ from wildtrack.classification.model import Predictor, build_model
 
 
 class ConvnextCheckpointTests(unittest.TestCase):
+    # Kiểm tra lưu và nạp lại đầu phân lớp Unknown.
     def test_exported_unknown_head_roundtrip(self):
         torch.set_num_threads(2)
         model=build_model(19,architecture='convnext_tiny').eval()

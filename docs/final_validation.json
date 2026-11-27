@@ -1,0 +1,196 @@
+{
+  "date": "2026-11-27",
+  "python_tests": {
+    "tests": 93,
+    "passed": true
+  },
+  "filters": {
+    "filter_conditions": 15,
+    "actual_image_api": true,
+    "pixel_exact_against_processing_pipeline": true,
+    "original_preserved": true,
+    "downloaded_image_matches_preview": true,
+    "video_snapshot_matches_processed_frame": true,
+    "live_edited_frame_uses_real_filter_api": true,
+    "live_snapshot_matches_processed_frame": true,
+    "mobile_overflow": false,
+    "page_errors": []
+  },
+  "lab01_color_comparison": {
+    "brightness_nonnegative": "pixel-exact",
+    "contrast": "pixel-exact",
+    "logarithm": "pixel-exact",
+    "grayscale_histogram_cdf": "pixel-exact",
+    "negative_brightness": "signed arithmetic repair, regression passed",
+    "source": "24127318_Lab01.zip/source/24127318.py"
+  },
+  "dashboard": {
+    "page_errors": [],
+    "checks": {
+      "single_current_model": true,
+      "model_charts": true,
+      "normalized_confusion": true,
+      "dataset_chart": true,
+      "actual_classification": true,
+      "download_png": true,
+      "download_svg": true,
+      "download_csv": true,
+      "persistent_after_reload": true,
+      "mobile_no_horizontal_overflow": true
+    }
+  },
+  "video_sampling": "Browser verified six frames at seconds 0-5 under mocked slow inference",
+  "video_export_ui": "Browser verified payload, MP4/JSON links and capped five-second timeline with mocked inference",
+  "runtime_requirements": "Single requirements.txt installed successfully; run.ps1 startup passed",
+  "training_dataset": "Separate backup; not downloaded on web startup; actual dataset CLI verified 3114 views in temporary project",
+  "fixes": [
+    "Video snapshot now downloads processed or reclassified frame displayed in preview",
+    "Dashboard smoke uses bundled lion sample instead of deleted experimental result"
+  ],
+  "limits": [
+    "Live frame editing used the actual filter API without connecting an external live source",
+    "Validation metrics are not independent test metrics",
+    "Live public source availability was not revalidated in this run"
+  ],
+  "real_inference": {
+    "image_combined_histogram_real_model": true,
+    "labels": {
+      "original": "lion",
+      "processed": "lion"
+    },
+    "video_real_classification_and_filter": true,
+    "output_frames": 72,
+    "timeline": [
+      {
+        "start_seconds": 0,
+        "end_seconds": 5,
+        "branch": "original",
+        "frame_count": 2,
+        "classified_frames": 2,
+        "abstained_frames": 0,
+        "class_id": 9,
+        "class_name": "lion",
+        "confidence": 96.90210819244385,
+        "probabilities": [
+          0.0001682583310866903,
+          0.0008392083668695705,
+          3.0630168215139975e-05,
+          0.00011233378990027632,
+          0.00026848385982702894,
+          0.00011978441006021967,
+          0.0012541537410299952,
+          0.00018110658129444346,
+          2.972369152587362e-05,
+          0.9690210819244385,
+          0.00014959743833742323,
+          0.0005518564125566172,
+          2.594986443682501e-05,
+          4.351849439387934e-05,
+          0.00013973371301290172,
+          6.049366311344784e-05,
+          0.00011655375396912859,
+          2.2029012157531724e-05,
+          0.02686554637239169
+        ]
+      },
+      {
+        "start_seconds": 0,
+        "end_seconds": 5,
+        "branch": "processed",
+        "frame_count": 2,
+        "classified_frames": 2,
+        "abstained_frames": 0,
+        "class_id": 9,
+        "class_name": "lion",
+        "confidence": 98.648402094841,
+        "probabilities": [
+          0.00010207125598071798,
+          0.0006119475909827088,
+          1.286088120622253e-05,
+          5.9957844428026874e-05,
+          0.0001907560001939146,
+          6.663540582962924e-05,
+          0.0009795388905189384,
+          0.00016867914598606149,
+          1.6848234409394536e-05,
+          0.98648402094841,
+          7.825798599014888e-05,
+          0.0002013968813230349,
+          1.745028637856194e-05,
+          2.0598560148243905e-05,
+          7.873267679769924e-05,
+          3.261230574480578e-05,
+          7.271003460118663e-05,
+          1.4823511264694389e-05,
+          0.010790188452119764
+        ]
+      },
+      {
+        "start_seconds": 5,
+        "end_seconds": 10,
+        "branch": "original",
+        "frame_count": 1,
+        "classified_frames": 1,
+        "abstained_frames": 0,
+        "class_id": 9,
+        "class_name": "lion",
+        "confidence": 99.9923825263977,
+        "probabilities": [
+          4.164791334915208e-06,
+          4.614499175659148e-06,
+          1.9383959681817942e-07,
+          3.855532668239903e-06,
+          2.6216957849101163e-06,
+          3.551676400093129e-06,
+          1.0795339449032326e-06,
+          5.44932481716387e-06,
+          8.033822496145149e-07,
+          0.999923825263977,
+          3.295573378636618e-06,
+          2.8131596536695724e-06,
+          9.691120794741437e-07,
+          4.457360489595885e-07,
+          5.217420948611107e-06,
+          3.5604327877081232e-06,
+          3.199352704541525e-06,
+          9.782481811271282e-07,
+          2.921399754995946e-05
+        ]
+      },
+      {
+        "start_seconds": 5,
+        "end_seconds": 10,
+        "branch": "processed",
+        "frame_count": 1,
+        "classified_frames": 1,
+        "abstained_frames": 0,
+        "class_id": 9,
+        "class_name": "lion",
+        "confidence": 99.99469518661499,
+        "probabilities": [
+          2.340842229386908e-06,
+          2.8785875656467397e-06,
+          1.4399719816537981e-07,
+          3.079691623497638e-06,
+          1.271078190256958e-06,
+          1.9080287074757507e-06,
+          6.987080496401177e-07,
+          4.1139282984659076e-06,
+          5.708952244276588e-07,
+          0.9999469518661499,
+          2.1100968297105283e-06,
+          1.7424187035430805e-06,
+          7.157735808505095e-07,
+          3.5790128549706424e-07,
+          3.088303174081375e-06,
+          3.1742954433866544e-06,
+          2.0173451957816724e-06,
+          5.896131369809154e-07,
+          2.2296344468486495e-05
+        ]
+      }
+    ],
+    "audio": "omitted",
+    "mp4_decodes": true
+  }
+}

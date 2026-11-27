@@ -8,13 +8,16 @@ from torchvision import transforms
 
 
 class Letterbox:
+    # Lưu kích thước canvas chuẩn hóa đầu vào.
     def __init__(self, size=224):
         self.size = size
 
+    # Áp dụng phép tiền xử lý đã cấu hình lên ảnh đầu vào.
     def __call__(self, image):
         return ImageOps.pad(image.convert('RGB'),(self.size,self.size),method=Image.Resampling.BILINEAR,color=(0,0,0))
 
 
+# Tạo pipeline đưa ảnh về tensor chuẩn hóa.
 def transform(training=False, *, size=224):
     ops = [Letterbox(size)]
     if training:
@@ -22,6 +25,7 @@ def transform(training=False, *, size=224):
     return transforms.Compose(ops+[transforms.ToTensor(),transforms.Normalize([0.485,0.456,0.406],[0.229,0.224,0.225])])
 
 
+# Tạo backbone và thay đầu phân lớp theo số lớp.
 def build_model(classes, pretrained=False, *, architecture='resnet18'):
     if architecture == 'convnext_tiny':
         model = convnext_tiny(weights=ConvNeXt_Tiny_Weights.DEFAULT if pretrained else None)
@@ -36,6 +40,7 @@ def build_model(classes, pretrained=False, *, architecture='resnet18'):
 
 class GatedClassifier(nn.Module):
     """Combine a fixed species network with a learned, calibrated unknown head."""
+    # Ghép mạng phân loại với đầu Unknown đã học.
     def __init__(self, base, saved_gate):
         super().__init__()
         self.base=base
@@ -47,6 +52,7 @@ class GatedClassifier(nn.Module):
         if self.mean.shape!=(512,) or self.std.shape!=(512,) or not torch.isfinite(self.mean).all() or not torch.isfinite(self.std).all() or not torch.isfinite(self.bias) or (self.std<=0).any():
             raise ValueError('Invalid unknown-head normalization')
 
+    # Tính đầu ra của mạng từ tensor đầu vào.
     def forward(self, x):
         for module in list(self.base.children())[:-1]:x=module(x)
         features=x.flatten(1)
@@ -58,6 +64,7 @@ class GatedClassifier(nn.Module):
 
 
 class Predictor:
+    # Nạp checkpoint, mapping lớp và pipeline tiền xử lý.
     def __init__(self, checkpoint, device=None):
         self.device = torch.device(device or ('cuda' if torch.cuda.is_available() else 'cpu'))
         if self.device.type == 'cpu' and torch.get_num_threads() > 4:
@@ -81,9 +88,11 @@ class Predictor:
         self.model.to(self.device).eval()
         self.transform = transform(size=supported_transforms[saved['transform']])
 
+    # Dự đoán nhãn và xác suất cho một ảnh.
     def predict(self, image):
         return self.predict_batch([image])[0]
 
+    # Chia danh sách ảnh thành các batch để dự đoán.
     def predict_batch(self, images, batch_size=8):
         if batch_size < 1: raise ValueError('batch_size must be positive')
         predictions=[]
@@ -91,6 +100,7 @@ class Predictor:
             predictions.extend(self._predict_batch(images[offset:offset+batch_size]))
         return predictions
 
+    # Chạy model và tính xác suất cho một batch ảnh.
     def _predict_batch(self, images):
         if self.device.type == 'cuda': torch.cuda.synchronize()
         start=time.perf_counter()

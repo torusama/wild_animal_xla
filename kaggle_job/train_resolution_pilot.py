@@ -27,11 +27,14 @@ BATCH_SIZE = 32
 
 
 class Letterbox:
+    # Lưu kích thước canvas chuẩn hóa đầu vào.
     def __init__(self, size): self.size = size
+    # Áp dụng phép tiền xử lý đã cấu hình lên ảnh đầu vào.
     def __call__(self, image):
         return ImageOps.pad(image.convert('RGB'), (self.size, self.size), method=Image.Resampling.BILINEAR, color=(0, 0, 0))
 
 
+# Tạo pipeline đưa ảnh về tensor chuẩn hóa.
 def transform(size, training=False):
     steps = [Letterbox(size)]
     if training:
@@ -39,6 +42,7 @@ def transform(size, training=False):
     return transforms.Compose(steps + [transforms.ToTensor(), transforms.Normalize([.485,.456,.406],[.229,.224,.225])])
 
 
+# Tìm gói dữ liệu đầu vào của Kaggle.
 def locate_input():
     roots=[]
     for file in INPUT.rglob('pilot_manifest.csv'):
@@ -54,6 +58,7 @@ def locate_input():
     return roots[0],checkpoints[0]
 
 
+# Kiểm tra manifest trước khi huấn luyện.
 def validate_manifest(manifest):
     if set(manifest.split)!={'train','val'} or set(manifest.pilot_role)!={'weak_train','weak_val'}:
         raise ValueError('Only weak train/validation are permitted')
@@ -68,6 +73,7 @@ def validate_manifest(manifest):
         if len(counts.loc[split])!=31 or not counts.loc[split].eq(n).all(): raise ValueError('Unexpected class counts')
 
 
+# Tính các chỉ số model trên tập validation.
 def evaluate(model, loader, classes, device, name, save=True):
     model.eval();targets=[];predictions=[];loss_sum=0.0;criterion=nn.CrossEntropyLoss()
     with torch.inference_mode():
@@ -91,6 +97,7 @@ def evaluate(model, loader, classes, device, name, save=True):
     return score,loss
 
 
+# Đánh giá huấn luyện với độ phân giải ảnh khác.
 def main():
     if not torch.cuda.is_available(): raise RuntimeError('Kaggle GPU unavailable')
     if OUTPUT.exists(): raise RuntimeError('Output already exists; preserve prior results')

@@ -15,6 +15,7 @@ from wildtrack.classification.train import balanced_sampler, main
 
 
 class BalancedSamplingTests(unittest.TestCase):
+    # Kiểm tra lấy mẫu cân bằng khi số ảnh mỗi lớp khác nhau.
     def test_imbalanced_classes_receive_equal_expected_weight(self):
         targets = [0] * 100 + [1] * 300
         sampler, counts = balanced_sampler(targets, 2, seed=42)
@@ -27,17 +28,21 @@ class BalancedSamplingTests(unittest.TestCase):
         self.assertGreater(len(set(draws)), 0)
         self.assertEqual(draws, list(balanced_sampler(targets, 2, seed=42)[0]))
 
+    # Kiểm tra dữ liệu trống hoặc thiếu lớp bị từ chối.
     def test_empty_or_missing_classes_are_rejected(self):
         for targets, count in [([], 2), ([0, 0], 2), ([0, 2], 2), ([-1, 0], 2)]:
             with self.subTest(targets=targets), self.assertRaises(ValueError):
                 balanced_sampler(targets, count)
 
+    # Kiểm tra huấn luyện đủ epoch và ghi cấu hình cân bằng.
     def test_training_records_balancing_and_runs_complete_epochs(self):
         class TinyModel(nn.Module):
+            # Khởi tạo dữ liệu và cấu hình cho đối tượng.
             def __init__(self):
                 super().__init__()
                 self.fc = nn.Linear(3, 2)
 
+            # Tính đầu ra của mạng từ tensor đầu vào.
             def forward(self, images):
                 return self.fc(images.mean(dim=(2, 3)))
 

@@ -15,6 +15,7 @@ OUT=ROOT/'data/outside_species_review_20261126'
 CLASSES={'/m/09csl':'eagle','/m/03d443':'rhinoceros','/m/0898b':'zebra','/m/05n4y':'ostrich','/m/0c568':'porcupine','/m/01dws':'bear'}
 
 
+# Chuẩn bị ảnh loài ngoài tập lớp để review Unknown.
 def main():
     OUT.mkdir(exist_ok=True)
     groups={n:{} for n in CLASSES.values()}
@@ -37,6 +38,7 @@ def main():
         meta_path.write_text(json.dumps(metadata,indent=2),encoding='utf-8')
     metadata=json.loads(meta_path.read_text(encoding='utf-8'))
     if set(metadata)!=ids:raise ValueError('Missing source attribution')
+    # Tải ảnh nguồn và kiểm tra dữ liệu nhận được.
     def fetch(r):
         ident=r['ImageID'];meta=metadata[ident];record=dict(id=ident,source_class=r['source_class'],split=r['split'],decision='pending',
             author=meta['Author'],license=meta['License'],source_url=meta['OriginalLandingURL'],reviewer='')

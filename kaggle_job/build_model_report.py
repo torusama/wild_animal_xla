@@ -10,6 +10,7 @@ import torch
 ROOT=Path(__file__).resolve().parents[1]
 
 
+# Tổng hợp số liệu thực thành báo cáo model.
 def main():
     selection=json.loads((ROOT/'models/scene_selection.json').read_text())
     saved=torch.load(ROOT/selection['checkpoint'],map_location='cpu',weights_only=True)

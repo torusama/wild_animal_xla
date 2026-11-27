@@ -14,6 +14,7 @@ from sklearn.metrics import f1_score
 from .model import build_model, transform
 
 
+# Lấy mẫu train với xác suất cân bằng giữa các lớp.
 def balanced_sampler(targets, class_count, seed=42):
     """Sample train images with equal expected class probability, with replacement."""
     labels = torch.as_tensor(targets, dtype=torch.long)
@@ -27,6 +28,7 @@ def balanced_sampler(targets, class_count, seed=42):
                                  generator=torch.Generator().manual_seed(seed)), counts.tolist()
 
 
+# Huấn luyện model theo dữ liệu và cấu hình đầu vào.
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[3])

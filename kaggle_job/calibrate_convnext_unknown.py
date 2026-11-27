@@ -16,14 +16,18 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class Items(Dataset):
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self,rows,predictor):self.rows=rows;self.transform=predictor.transform
+    # Trả số mẫu của dataset.
     def __len__(self):return len(self.rows)
+    # Đọc một mẫu và trả tensor cùng nhãn tương ứng.
     def __getitem__(self,i):
         path,y,kind=self.rows[i]
         with Image.open(path) as im:x=self.transform(im.convert('RGB'))
         return x,y,kind
 
 
+# Hiệu chỉnh bias Unknown trên validation đã có.
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('checkpoint',type=Path);parser.add_argument('--output',type=Path,required=True);args=parser.parse_args()
     torch.set_num_threads(4);args.output.mkdir(parents=True,exist_ok=True)

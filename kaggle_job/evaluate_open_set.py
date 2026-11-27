@@ -15,14 +15,18 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class Items(Dataset):
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self,items,predictor):self.items=items;self.predictor=predictor
+    # Trả số mẫu của dataset.
     def __len__(self):return len(self.items)
+    # Đọc một mẫu và trả tensor cùng nhãn tương ứng.
     def __getitem__(self,index):
         p,label=self.items[index]
         with Image.open(p) as im:x=self.predictor.transform(im.convert('RGB'))
         return x,label
 
 
+# Chạy dự đoán cho danh sách ảnh và gom kết quả.
 def batch_predictions(model,items):
     pred=[];truth=[];conf=[]
     with torch.inference_mode():
@@ -31,6 +35,7 @@ def batch_predictions(model,items):
     return truth,pred,conf
 
 
+# Đánh giá phân lớp và khả năng trả Unknown.
 def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('checkpoint',type=Path);parser.add_argument('--output',type=Path,required=True)
     parser.add_argument('--detector-weights',type=Path,default=ROOT/'models/detection/MDV6-yolov10-c.pt');args=parser.parse_args()

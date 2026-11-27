@@ -1,0 +1,7 @@
+{
+  "brightness_minus_40": {"brightness": -40},
+  "contrast_1_5": {"contrast": 1.5},
+  "lab01_histogram": {"equalize": true},
+  "gaussian_5": {"gaussian": 5},
+  "rotate_15": {"rotation": 15}
+}

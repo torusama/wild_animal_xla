@@ -3,9 +3,12 @@ let videoEditRevision=0, videoEditTimer=null, videoManualBusy=false;
 let videoCaptureQueue=[], videoInferenceQueue=[], videoCaptureBusy=false, videoDecoder=null, videoRetryDecoder=null;
 let videoNextSecond=0, videoSampled=0, videoCaptured=0, videoClassified=0, videoFailed=0, videoLastLabelTime=-1;
 const videoPlayer=$('#video-player'), videoCanvas=$('#video-overlay');
+// Yêu cầu nạp trước model cho video.
 function warmupVideoModel(){const model=$('#video-model')?.value;if(model)fetch('/api/live/warmup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model})}).catch(()=>{})}
 const videoTime=t=>{const s=Math.max(0,Math.floor(t||0));return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`};
+// Xóa khung nhận diện trên video đang phát.
 function clearVideoOverlay(){videoOverlayResult=null;videoCanvas.getContext('2d').clearRect(0,0,videoCanvas.width,videoCanvas.height);videoCanvas.classList.add('hidden')}
+// Vẽ box nếu dự đoán còn khớp frame đang phát.
 function drawVideoOverlay(){
   const result=videoOverlayResult;
   if(!result || videoPlayer.seeking || Math.abs(videoPlayer.currentTime-result.video_time)>0.8){clearVideoOverlay();return}
@@ -25,18 +28,22 @@ function drawVideoOverlay(){
   }
   videoCanvas.classList.remove('hidden');
 }
+// Định dạng nhãn và confidence của frame.
 function videoPredictionLabel(p){return !p?'Đang chờ phân loại':p.status==='no_detection'?'Không phát hiện':p.status==='classified'?`${p.class_name} · ${p.confidence.toFixed(1)}%`:'Unknown'}
+// Cập nhật số frame đã lấy và đã phân loại.
 function updateVideoProgress(){
   if(!videoSession)return;
   const waiting=Math.max(0,videoSampled-videoClassified-videoFailed);
   $('#video-status').textContent=`Đã cắt ${videoCaptured} frame · Đã phân loại ${videoClassified}${waiting?` · Chờ xử lý ${waiting}`:''}${videoFailed?` · Lỗi ${videoFailed}`:''}`;
 }
+// Cập nhật danh sách frame video lấy mẫu.
 function renderVideoFrameList(){
   const list=$('#video-frame-list');if(!videoFrames.length){list.innerHTML='<p class="hint">Chưa có frame.</p>';return}
   const frames=videoSelected&&!videoFrames.includes(videoSelected)?[videoSelected,...videoFrames]:videoFrames;
   list.innerHTML=frames.map((f,i)=>`<button class="live-frame-thumb ${videoSelected===f?'selected':''}" data-index="${i}" ${f.original_image?'':'disabled'}>${f.original_image?`<img src="${f.original_image}" alt="">`:'<span class="video-frame-loading">Đang cắt frame...</span>'}<span>${videoTime(f.video_time)}</span><strong>${escapeHTML(f.error?'Không phân loại được':videoPredictionLabel(f.original))}</strong></button>`).join('');
   $$('.live-frame-thumb',list).forEach(button=>button.addEventListener('click',()=>{videoSelected=frames[Number(button.dataset.index)];$('#video-follow').disabled=false;$('#video-selection').textContent=`Đang xem frame ${videoTime(videoSelected.video_time)}`;renderVideoFrameList();showVideoFrame(videoSelected)}));
 }
+// Hiển thị frame được chọn cùng kết quả phân loại.
 function showVideoFrame(frame){
   if(!frame?.original_image)return;
   $('#video-frame-empty').classList.add('hidden');$('#video-frame-preview').classList.remove('hidden');
@@ -47,12 +54,13 @@ function showVideoFrame(frame){
   $('#video-classify-frame').disabled=!videoSession||videoManualBusy||!frame.original;
   showVideoFiltered(frame);
 }
+// Xem trước frame với bộ lọc hiện tại.
 function showVideoFiltered(frame){
   clearTimeout(videoEditTimer);const revision=++videoEditRevision,signature=JSON.stringify(configs.video);
   const edited=frame.editedResult?.signature===signature?frame.editedResult:null;
-  if(edited){$('#video-frame-processed').src=edited.image;$('#video-processed-label').textContent=videoPredictionLabel(edited.prediction);return}
+  if(edited){$('#video-frame-processed').src=edited.image;$('#video-processed-label').textContent=videoPredictionLabel(edited.prediction);$('#video-snapshot').href=edited.image;return}
   $('#video-processed-label').textContent='Chưa phân loại';
-  if(frame.filterSignature===signature){$('#video-frame-processed').src=frame.processed_image;return}
+  if(frame.filterSignature===signature){$('#video-frame-processed').src=frame.processed_image;$('#video-snapshot').href=frame.processed_image;return}
   $('#video-processed-label').textContent='Đang áp dụng filter...';
   videoEditTimer=setTimeout(async()=>{
     try{
@@ -61,10 +69,11 @@ function showVideoFiltered(frame){
       const result=await request('/api/image',{method:'POST',body:form});
       if(revision!==videoEditRevision)return;
       frame.filterSignature=signature;frame.processed_image=result.processed;
-      $('#video-frame-processed').src=result.processed;$('#video-processed-label').textContent='Chưa phân loại';
+      $('#video-frame-processed').src=result.processed;$('#video-processed-label').textContent='Chưa phân loại';$('#video-snapshot').href=result.processed;
     }catch(e){if(revision===videoEditRevision){$('#video-processed-label').textContent='Không áp dụng được filter';toast(e.message,true)}}
   },200);
 }
+// Cập nhật preview khi filter video thay đổi.
 function videoFilterChanged(){const frame=videoSelected||videoFrames[0];if(frame?.original_raw)showVideoFiltered(frame)}
 $('#video-classify-frame').addEventListener('click',async()=>{
   const frame=videoSelected||videoFrames[0];if(!frame?.original||!videoSession||videoManualBusy)return;
@@ -84,6 +93,7 @@ $('#video-follow').addEventListener('click',()=>{videoSelected=null;$('#video-fo
 $('#video-scroll-prev').addEventListener('click',()=>$('#video-frame-list').scrollBy({left:-310,behavior:'smooth'}));
 $('#video-scroll-next').addEventListener('click',()=>$('#video-frame-list').scrollBy({left:310,behavior:'smooth'}));
 
+// Dừng lấy mẫu và đóng phiên phân tích video.
 function stopVideoPlayback(){
   const id=videoSession;videoSession=null;++videoGeneration;videoBusy=false;
   videoCaptureBusy=false;videoCaptureQueue=[];videoInferenceQueue=[];
@@ -123,12 +133,16 @@ $('#start-video').addEventListener('click',async()=>{
     enqueueVideoSeconds();
   }catch(e){if(generation===videoGeneration){$('#start-video').disabled=false;$('#video-status').textContent=e.message;toast(e.message,true)}}
 });
+// Chờ sự kiện trình phát và xử lý timeout.
 function waitVideoEvent(element,event){return new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>finish(new Error('Không đọc được frame video.')),10000);
+  // Kết thúc chờ sự kiện và dọn bộ đếm.
   function finish(error){clearTimeout(timer);element.removeEventListener(event,success);element.removeEventListener('error',failure);error?reject(error):resolve()}
+  // Hoàn tất thao tác sau khi sự kiện video xuất hiện.
   function success(){finish()}function failure(){finish(new Error('Không đọc được frame video.'))}
   element.addEventListener(event,success,{once:true});element.addEventListener('error',failure,{once:true});
 })}
+// Cắt frame tại thời điểm được yêu cầu.
 async function captureVideoSecond(decoder,second){
   if(decoder.readyState<1)await waitVideoEvent(decoder,'loadedmetadata');
   const target=Math.min(second,Math.max(0,decoder.duration-.001));
@@ -139,6 +153,7 @@ async function captureVideoSecond(decoder,second){
   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.88));
   if(!blob)throw new Error('Không đọc được frame video.');return blob;
 }
+// Đưa các mốc giây cần lấy mẫu vào hàng chờ.
 function enqueueVideoSeconds(){
   if(!videoSession||videoPlayer.seeking||!Number.isFinite(videoPlayer.duration))return;
   const last=Math.min(Math.floor(videoPlayer.currentTime),Math.ceil(videoPlayer.duration)-1);
@@ -149,6 +164,7 @@ function enqueueVideoSeconds(){
   }
   renderVideoFrameList();updateVideoProgress();captureQueuedVideoFrames();
 }
+// Lấy lần lượt các frame đang chờ.
 async function captureQueuedVideoFrames(){
   if(videoCaptureBusy||!videoSession)return;videoCaptureBusy=true;const generation=videoGeneration,decoder=videoDecoder;
   try{
@@ -162,6 +178,7 @@ async function captureQueuedVideoFrames(){
     }
   }finally{if(generation===videoGeneration)videoCaptureBusy=false}
 }
+// Gửi lần lượt frame đến API để phân loại.
 async function classifyQueuedVideoFrames(){
   if(!videoSession||videoBusy||!videoInferenceQueue.length)return;
   const generation=videoGeneration,id=videoSession,item=videoPlayer.paused?videoInferenceQueue.shift():videoInferenceQueue.pop(),decoder=videoRetryDecoder;videoBusy=true;

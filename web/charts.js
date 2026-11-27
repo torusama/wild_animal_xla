@@ -6,6 +6,7 @@ window.WildCharts=(()=>{
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const title=axis=>typeof axis?.title==='object'?axis.title.text:axis?.title;
  const axis=(type,data,options={})=>({type,data,axisLine:{show:false},axisTick:{show:false},axisLabel:{color:text,fontSize:11,hideOverlap:true,margin:12,rotate:options.rotate||0},splitLine:{show:type!=='category',lineStyle:{color:gridColor,type:'dashed'}},min:options.range?.[0],max:options.range?.[1],name:title(options)||'',nameLocation:'middle',nameGap:options.nameGap||38,nameTextStyle:{color:muted,fontSize:11},...(options.inverse?{inverse:true}:{}),...(type==='category'?{axisLabel:{color:text,fontSize:11,hideOverlap:true,margin:12,rotate:options.rotate||0,interval:0}}:{})});
+ // Chuyển dữ liệu biểu đồ sang cấu hình ECharts.
  function build(traces,layout,id){
   const w=document.getElementById(id)?.clientWidth||700;const mobile=w<500;
   const base={animationDuration:450,animationDurationUpdate:350,animationEasing:'cubicOut',backgroundColor:'transparent',color:colors,textStyle:{fontFamily:'Inter, Segoe UI, sans-serif'},tooltip:{trigger:'item',confine:true,backgroundColor:'#183f30',borderWidth:0,textStyle:{color:'#fff',fontSize:12},extraCssText:'border-radius:10px;box-shadow:0 8px 24px rgba(20,48,32,.18);max-width:260px;white-space:normal;'},legend:{bottom:4,left:'center',type:'scroll',itemWidth:12,itemHeight:9,itemGap:14,textStyle:{color:text,fontSize:11}},grid:{left:mobile?42:52,right:mobile?24:38,top:30,bottom:65,containLabel:true},series:[]};
@@ -61,6 +62,7 @@ window.WildCharts=(()=>{
   });
   return base;
  }
+ // Vẽ hoặc cập nhật biểu đồ theo dữ liệu mới.
  async function render(id,traces,layout={},options={}){
   const el=document.getElementById(id);if(!el)return;
   let instance=instances.get(id);
@@ -69,7 +71,9 @@ window.WildCharts=(()=>{
   instance.setOption(build(traces,layout,id),{notMerge:true});
   el.dataset.chartReady='true';
  }
+ // Cập nhật kích thước các biểu đồ đang mở.
  function resize(){for(const [id,chart] of instances){const el=document.getElementById(id);if(el?.offsetParent&&el.clientWidth)chart.resize({width:el.clientWidth,height:el.clientHeight});}}
+ // Xuất biểu đồ thành ảnh PNG hoặc SVG.
  async function save(id,format){
   const original=instances.get(id);if(!original)throw Error('Biểu đồ chưa sẵn sàng');
   const container=document.createElement('div');Object.assign(container.style,{position:'fixed',left:'-10000px',top:'0',width:'1600px',height:'1000px'});document.body.append(container);

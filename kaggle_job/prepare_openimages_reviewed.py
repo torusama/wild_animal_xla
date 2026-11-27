@@ -10,11 +10,13 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# Đọc các dòng dữ liệu từ file CSV.
 def read_csv(path):
     with path.open(encoding='utf-8-sig', newline='') as f:
         return list(csv.DictReader(f))
 
 
+# Chuẩn bị gói dữ liệu theo quyết định review.
 def prepare(dataset, decisions_path, attribution_path, output, allow_unreviewed_excluded=False):
     dataset, output = dataset.resolve(), output.resolve()
     if output.exists():
@@ -86,6 +88,7 @@ def prepare(dataset, decisions_path, attribution_path, output, allow_unreviewed_
                              'license': info['license'], 'author': info['author'], 'source_url': info['source_url']})
             review.append({'id': row['ImageID'], 'class_slug': cls, 'sha256': row['normalized_sha256'],
                            'decision': 'accept', 'reviewer': decision['reviewer']})
+        # Ghi các dòng dữ liệu thành bảng CSV.
         def write_rows(path, records):
             import io
             buf = io.StringIO(newline='')
@@ -109,6 +112,7 @@ def prepare(dataset, decisions_path, attribution_path, output, allow_unreviewed_
     print(f'Prepared {len(manifest)} reviewed train/validation images. No test images included.')
 
 
+# Đóng gói Open Images theo các quyết định review.
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--dataset', type=Path, required=True)

@@ -21,6 +21,7 @@ from sklearn.metrics import f1_score, accuracy_score
 ROOT = Path('/kaggle/working/crop-consistency')
 
 
+# Chuẩn bị dữ liệu đầu vào trong môi trường Kaggle.
 def prepare_input(input_root, output, bundle=None):
     """Kaggle may mount ZIP members directly instead of retaining the archive."""
     input_root, output = Path(input_root), Path(output)
@@ -59,16 +60,21 @@ def prepare_input(input_root, output, bundle=None):
 
 
 class Views(Dataset):
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self, rows, mapping, mode):
         self.rows, self.mapping, self.mode = rows, mapping, mode
 
+    # Trả số mẫu của dataset.
     def __len__(self): return len(self.rows)
 
+    # Đọc một mẫu và trả tensor cùng nhãn tương ứng.
     def __getitem__(self, index):
         r = self.rows[index]
         label=self.mapping[r['class_slug']]
+        # Đọc ảnh hoặc dữ liệu cần cho bước xử lý.
         def load(view):
             with Image.open(ROOT/r[view+'_path']) as im:return im.convert('RGB')
+        # Chuyển ảnh đã chuẩn bị thành tensor đầu vào.
         def tensor(im):
             im=ImageOps.pad(im,(224,224),method=Image.Resampling.BILINEAR,color=(0,0,0))
             return transforms.functional.normalize(transforms.functional.to_tensor(im),[.485,.456,.406],[.229,.224,.225])
@@ -90,6 +96,7 @@ class Views(Dataset):
         return tensor(view),label
 
 
+# Tính loss nhất quán giữa các view của cùng ảnh.
 def consistency_loss(student_clean,student_crop,teacher_clean,labels):
     """Use ground truth for both views; distill only where teacher agrees with it."""
     ce=(torch.nn.functional.cross_entropy(student_clean,labels)+
@@ -103,6 +110,7 @@ def consistency_loss(student_clean,student_crop,teacher_clean,labels):
     return ce+.5*kd
 
 
+# Gộp chỉ số validation để chọn checkpoint.
 def validation_score(metrics):
     values=[float(v['macro_f1']) for v in metrics.values()]
     if not values or not all(math.isfinite(v) and 0<=v<=1 for v in values):
@@ -110,6 +118,7 @@ def validation_score(metrics):
     return sum(values)/len(values)
 
 
+# Tính các chỉ số model trên tập validation.
 def evaluate(model, loader, device):
     truth, predicted = [], []
     model.eval()
@@ -122,6 +131,7 @@ def evaluate(model, loader, device):
                 accuracy=float(accuracy_score(truth,predicted)))
 
 
+# Huấn luyện model với loss nhất quán giữa các crop.
 def main():
     global ROOT
     parser=argparse.ArgumentParser(description=__doc__)
@@ -171,6 +181,7 @@ def main():
                 method='layer4+fc only; clean replay CE plus perturbed crop CE and teacher KL on teacher-correct labels; temperature 2; KL weight 0.5',
                 test_evaluated=False,label_quality='AI-reviewed pilot, no independent expert verification',balanced_sampling=True,
                 baseline=baseline,baseline_sha256=hashlib.sha256((ROOT/'baseline.pt').read_bytes()).hexdigest())
+    # Lưu checkpoint và thông tin của lần huấn luyện.
     def save(epoch,metrics):
         torch.save(dict(architecture='resnet18',transform='letterbox224-imagenet-v1',class_to_idx=mapping,
                         model={k:v.detach().cpu() for k,v in model.state_dict().items()},epoch=epoch,config=config,validation=metrics),ROOT/'best.pt')

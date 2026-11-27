@@ -9,6 +9,7 @@ PILOT=importlib.util.module_from_spec(SPEC);SPEC.loader.exec_module(PILOT)
 
 
 class PresencePilotTests(unittest.TestCase):
+    # Kiểm tra lọc riêng train và mẫu đánh giá cố định.
     def test_train_only_filter_and_fixed_independent_sample(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);(root/'data/manifests').mkdir(parents=True);(root/'results/dataset').mkdir(parents=True)

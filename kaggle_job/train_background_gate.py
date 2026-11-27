@@ -18,6 +18,7 @@ INPUT=Path('/kaggle/input')
 OUT=Path('/kaggle/working/background-gate')
 
 
+# Tìm duy nhất nguồn dữ liệu có đủ file cần thiết.
 def locate(name, required):
     candidates=[p.parent for p in INPUT.rglob(name) if all((p.parent/n).exists() for n in required)]
     if len(candidates)!=1:raise RuntimeError(f'Expected exactly one {name} dataset, found {len(candidates)}')
@@ -25,8 +26,11 @@ def locate(name, required):
 
 
 class Crops(Dataset):
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self, items, training):self.items=items;self.training=training
+    # Trả số mẫu của dataset.
     def __len__(self):return len(self.items)
+    # Đọc một mẫu và trả tensor cùng nhãn tương ứng.
     def __getitem__(self,i):
         path,label=self.items[i]
         with Image.open(path) as im:
@@ -36,6 +40,7 @@ class Crops(Dataset):
         return t,label
 
 
+# Huấn luyện bộ từ chối ảnh nền từ đặc trưng cố định.
 def main():
     random.seed(42);np.random.seed(42);torch.manual_seed(42);torch.set_num_threads(4)
     if not torch.cuda.is_available():raise RuntimeError('Kaggle GPU required')
@@ -54,6 +59,7 @@ def main():
     saved=torch.load(context/'baseline.pt',map_location='cpu',weights_only=True)
     model=resnet18(weights=None);model.fc=nn.Linear(512,18);model.load_state_dict(saved['model']);model.fc=nn.Identity();model=model.cuda().eval()
     for p in model.parameters():p.requires_grad_(False)
+    # Trích đặc trưng từ backbone cho các ảnh đầu vào.
     def features(split):
         items=[(context/r['tight_path'],1) for r in rows if r['split']==split]+[(bg/r['path'],0) for r in neg if r['split']==split]
         loader=DataLoader(Crops(items,False),batch_size=64,shuffle=False,num_workers=0)

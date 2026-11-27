@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1] / 'web'
 
 
 class SampleAssetsTests(unittest.TestCase):
+    # Kiểm tra manifest, ảnh mẫu và khả năng đọc video.
     def test_manifest_and_media(self):
         items=json.loads((ROOT/'samples/manifest.json').read_text(encoding='utf-8'))
         self.assertEqual(len({x['id'] for x in items}),len(items))

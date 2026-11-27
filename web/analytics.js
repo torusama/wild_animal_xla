@@ -9,10 +9,13 @@
  const localTime=value=>{const date=new Date(value);return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,-1);};
  const statusChartId=kind=>kind+'-recognition-status';
  const titleLabel=v=>({classified:'Đã phân lớp',uncertain:'Unknown',no_detection:'Không phát hiện'}[v]||v);
+ // Tải nội dung xuất về máy người dùng.
  function download(name,body,type='application/json'){
   const url=URL.createObjectURL(new Blob([body],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
  }
+ // Tạo khung biểu đồ và các nút tải ảnh.
  function chartCard(id,title,caption,wide=false){return `<article class="insight-chart card ${wide?'insight-wide':''}"><div class="insight-chart-head"><div><h3>${title}</h3><p>${caption}</p></div><div class="chart-downloads"><button data-chart="${id}" data-format="png" title="Tải PNG độ phân giải cao">PNG</button><button data-chart="${id}" data-format="svg" title="Tải SVG vector cho report">SVG</button></div></div><div id="${id}" class="insight-plot"></div></article>`;}
+ // Tạo khu vực xem lịch sử và thống kê phân tích.
  function panel(kind){return `<section class="insight-workspace" data-insight="${kind}"><div class="insight-heading"><div><div class="overline">WILDTRACK VISION / INSIGHTS</div><h2>${names[kind]}</h2><p>Lịch sử được lưu trên máy · biểu đồ có thể zoom, chọn nhãn và tải về.</p></div><span class="insight-live-badge"><i></i> Dữ liệu thực</span></div><div class="card insight-toolbar"><label>THỜI GIAN<select data-filter="days"><option value="0">Toàn bộ lịch sử</option><option value="1">24 giờ qua</option><option value="7">7 ngày qua</option><option value="30">30 ngày qua</option></select></label><label>NHÁNH PHÂN TÍCH<select data-filter="branch"><option value="original">Ảnh / frame gốc</option><option value="processed">Sau xử lý</option><option value="all">Cả hai nhánh</option></select></label><label class="insight-run-filter">LẦN PHÂN TÍCH<select data-filter="run"><option value="">Tất cả lịch sử</option></select></label><div class="insight-actions"><button class="button outline" data-action="refresh">Làm mới</button><a class="button outline" data-export="csv">CSV</a><a class="button primary" data-export="json">Tải dữ liệu</a></div></div><p class="insight-error hidden" role="alert"></p><div class="insight-kpis" id="${kind}-insight-kpis"></div><div class="insight-empty card hidden"><div class="insight-empty-mark">↗</div><h3>Biểu đồ bắt đầu từ lần phân tích đầu tiên</h3><p>Chạy phân loại để lưu nhãn, độ tin cậy, thời gian và các vùng động vật. Kết quả sẽ xuất hiện tại đây.</p></div><div class="insight-content"><div class="insight-grid">${kind!=='all'?chartCard(kind+'-probabilities',probabilityTitle,probabilityCaption,true):''}${chartCard(kind+'-labels','Các loài được dự đoán','Bấm một cột để xem riêng nhãn đó trên biểu đồ thời gian.')}${chartCard(kind+'-confidence','Phân bố độ tin cậy','Chỉ tính mẫu đã phân lớp; confidence không phải accuracy.')}${chartCard(kind+'-series','Dòng thời gian phân tích','Rê chuột xem nhãn; kéo để zoom, bấm đúp để đặt lại.',true)}${chartCard(kind+'-latency','Thời gian suy luận','Độ trễ từng mẫu suy luận, tính bằng mili giây.')}${chartCard(statusChartId(kind),'Trạng thái nhận diện','Phân biệt mẫu có nhãn, Unknown và không phát hiện động vật.')}${chartCard(kind+'-comparison','Ảnh hưởng của bộ lọc','So sánh hai nhánh của cùng ảnh/frame; thay đổi confidence không chứng minh tốt hơn.',true)}</div></div><div class="card insight-history"><div class="insight-chart-head"><div><h3>Lịch sử phân tích</h3><p>Chọn một lần chạy để xem biểu đồ riêng. Tối đa 100 lần gần nhất trong danh sách.</p></div></div><div class="insight-history-table"></div></div><p class="insight-footnote"></p></section>`;}
  const global=$('#page-analytics');
  global.innerHTML=`<div class="heading"><div><div class="overline">DỮ LIỆU / MODEL & HOẠT ĐỘNG</div><h1>Analytics Studio</h1><p>Từ kết quả đánh giá đến mỗi lần dự đoán — sẵn sàng cho báo cáo.</p></div><a class="button primary" href="/api/analytics/model/export">Tải báo cáo model</a></div><section class="model-overview card"><div><span class="model-eyebrow">MODEL ĐANG SỬ DỤNG</span><h2>WildTrack Vision</h2><p id="insight-model-description">Đang tải thông tin model…</p></div><div class="model-chips"><span>18 loài + Unknown</span><span>ConvNeXt Tiny</span><span>Bounding boxes</span></div></section><div class="insight-kpis" id="model-insight-kpis"></div><div class="insight-tabs" role="tablist" aria-label="Chỉ số model"><button class="active" data-model-tab="quality" role="tab" aria-selected="true">Chất lượng model</button><button data-model-tab="confusion" role="tab" aria-selected="false">Nhầm lẫn & độ tin cậy</button><button data-model-tab="training" role="tab" aria-selected="false">Dữ liệu & huấn luyện</button></div><div class="insight-grid model-view" data-model-view="quality">${chartCard('model-class-quality','Precision · Recall · F1 theo lớp','329 crop validation · 18 lớp mục tiêu, có thể xuất SVG để đưa vào report.',true)}${chartCard('model-evaluation','Các bộ dữ liệu đánh giá','Mỗi bộ có kích thước và mục đích khác nhau; các tỷ lệ không phải cùng một metric.')}${chartCard('model-localization','Khoanh vùng & phân lớp toàn cảnh','72 ảnh validation toàn cảnh đã tái sử dụng; đếm cả trường hợp detector bỏ sót.')}</div><div class="model-view hidden" data-model-view="confusion"><div class="insight-chart-controls"><label>MA TRẬN<select id="confusion-mode"><option value="counts">Số mẫu</option><option value="normalized">Chuẩn hóa theo nhãn thật (%)</option></select></label></div><div class="insight-grid">${chartCard('model-confusion','Ma trận nhầm lẫn','Hàng: nhãn thật · Cột: nhãn dự đoán · Unknown là nhãn từ chối.',true)}${chartCard('model-reliability','Confidence so với độ đúng','Biểu đồ calibration trên validation có nhãn. Đường chéo biểu diễn calibration lý tưởng.')}${chartCard('model-unknown','Khả năng trả Unknown','Tỷ lệ từ chối đúng trên ảnh ngoài danh sách / ảnh nền; không phải độ chính xác các loài.')}</div></div><div class="insight-grid model-view hidden" data-model-view="training">${chartCard('model-dataset','Dữ liệu 18 lớp mục tiêu','Số crop nguồn train và validation đã review; không tính các crop mở rộng là nguồn độc lập.',true)}${chartCard('model-training','Lịch sử học đầu phân lớp','Bước tối ưu của linear head, tách theo seed; không phải loss/epoch fine-tune backbone.',true)}</div>${panel('all')}`;
@@ -43,12 +46,16 @@
   root.querySelector('.insight-history-table').addEventListener('click',e=>{const b=e.target.closest('[data-run]');if(b){states.get(kind).run=b.dataset.run;load(kind);}});
  }
  const baseLayout={paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{family:'Inter, Segoe UI, sans-serif',color:palette.ink,size:12},margin:{l:55,r:24,t:22,b:66},colorway:[palette.green,palette.mint,palette.amber,palette.blue],hovermode:'closest',hoverlabel:{bgcolor:'#183f30',font:{color:'#fff',size:12},bordercolor:'#183f30'},legend:{orientation:'h',y:-.23},xaxis:{gridcolor:'#edf2ee',zeroline:false},yaxis:{gridcolor:'#edf2ee',zeroline:false},bargap:.35,barcornerradius:8,transition:{duration:350,easing:'cubic-in-out'},uirevision:'insights'};
+ // Vẽ dữ liệu qua bộ chuyển đổi ECharts.
  async function plot(id,traces,layout={},options={}){
   const el=document.getElementById(id);if(!el)return;
   await WildCharts.render(id,traces,{...baseLayout,...layout},options);charts.set(id,{traces,layout});
  }
+ // Hiển thị trạng thái khi biểu đồ chưa có dữ liệu.
  function emptyPlot(id,text){return plot(id,[],{xaxis:{visible:false},yaxis:{visible:false},annotations:[{text,x:.5,y:.5,xref:'paper',yref:'paper',showarrow:false,font:{color:palette.muted,size:13}}]});}
+ // Tạo ô hiển thị một chỉ số thống kê.
  function kpi(label,value,caption){return `<article class="insight-kpi"><span>${label}</span><strong>${value}</strong><small>${caption}</small></article>`;}
+ // Lấy dữ liệu phân tích theo bộ lọc hiện tại.
  async function load(kind){
   const s=states.get(kind);if(!s)return;const revision=++s.revision;
   const params=new URLSearchParams({kind,branch:s.branch,days:s.days});if(s.run)params.set('run_id',s.run);
@@ -76,6 +83,7 @@
    await renderUsage(s,data);
   }catch(e){if(revision===s.revision){error.textContent='Không tải được phân tích: '+e.message;error.classList.remove('hidden');}}
  }
+ // Cập nhật thống kê và lịch sử của lần phân tích.
  async function renderUsage(s,data){
   const k=s.kind,labels=data.labels.slice().reverse();
   if(k!=='all'){
@@ -98,11 +106,13 @@
   if(c.pairs)await plot(k+'-comparison',[{type:'bar',x:['Ảnh / frame gốc','Sau xử lý'],y:c.branches.map(r=>r.mean_confidence),marker:{color:[palette.green,palette.amber]},hovertemplate:'%{x}: %{y:.1f}%<extra></extra>'}],{yaxis:{range:[0,100],title:{text:'Confidence trung bình (%)'}},annotations:[{text:`${c.pairs} cặp · ${c.changed} cặp đổi nhãn · Δ confidence ${fmt(c.confidence_delta)} điểm %`,xref:'paper',yref:'paper',x:.5,y:1.08,showarrow:false,font:{size:12,color:palette.muted}}]});
   else await emptyPlot(k+'-comparison','Chạy “Xử lý & phân loại” để so sánh hai nhánh của cùng mẫu.');
  }
+ // Vẽ dòng thời gian của các dự đoán.
  async function renderSeries(s,data,label=null){
   const rows=label?data.series.filter(r=>r.class_name===label):data.series;
   const videoTime=s.kind==='video'&&s.run&&rows.every(r=>r.position!=null);
   return plot(s.kind+'-series',['original','processed'].map((b,i)=>{const group=rows.filter(r=>r.branch===b);if(videoTime)group.sort((a,b)=>a.position-b.position);return {type:'scatter',mode:'markers+lines',name:b==='original'?'Gốc':'Sau xử lý',x:group.map(r=>videoTime?r.position:localTime(r.observed_at)),y:group.map(r=>r.confidence),text:group.map(r=>`${r.class_name} · ${titleLabel(r.status)}${r.position!=null?' · '+fmt(r.position)+'s':''}`),marker:{color:i?palette.amber:palette.green,size:8,line:{color:'#fff',width:2}},line:{width:2.5,shape:'spline',smoothing:.7},fill:i?'none':'tozeroy',fillcolor:'rgba(93,170,129,.10)',hovertemplate:'%{text}<br>Confidence %{y:.1f}%<br>%{x}<extra></extra>'};}),{xaxis:{type:videoTime?'linear':'date',title:{text:videoTime?'Thời điểm trong video (giây)':'Thời điểm phân tích (giờ máy)'}},yaxis:{range:[0,101],title:{text:'Confidence (%)'}},title:label?{text:label,font:{size:14}}:undefined});
  }
+ // Nạp báo cáo và vẽ các biểu đồ đánh giá model.
  async function loadModel(){
   try{
    model=await request('/api/analytics/model');if(!model.metrics){$('#insight-model-description').textContent='Chưa có báo cáo đánh giá model.';return;}
@@ -121,6 +131,7 @@
    await plot('model-training',[42,43].map((seed,i)=>{const r=model.history.filter(r=>r.seed===seed);return {type:'scatter',mode:'lines+markers',name:'Seed '+seed,x:r.map(r=>r.epoch),y:r.map(r=>r.tight_macro_f1),line:{color:i?palette.amber:palette.green},marker:{size:4},hovertemplate:'Bước %{x}<br>F1 %{y:.4f}<extra>%{fullData.name}</extra>'};}),{xaxis:{title:{text:'Bước tối ưu đầu phân lớp'}},yaxis:{title:{text:'Macro F1 validation'}},shapes:[{type:'line',xref:'x',x0:model.selected_step,x1:model.selected_step,yref:'paper',y0:0,y1:1,line:{dash:'dot',color:palette.muted}}]});
   }catch(e){$('#insight-model-description').textContent='Không tải được báo cáo: '+e.message;}
  }
+ // Vẽ ma trận nhầm lẫn theo chế độ đã chọn.
  async function renderConfusion(){
   if(!model)return;const normalized=$('#confusion-mode').value==='normalized';
   const z=model.confusion.matrix.map(row=>{const sum=row.reduce((a,b)=>a+b,0);return row.map(v=>normalized?(sum?v/sum*100:0):v);});
@@ -129,6 +140,7 @@
  $('#confusion-mode').addEventListener('change',renderConfusion);
  for(const tab of $$('[data-model-tab]'))tab.addEventListener('click',()=>{$$('[data-model-tab]').forEach(b=>{b.classList.toggle('active',b===tab);b.setAttribute('aria-selected',String(b===tab));});$$('[data-model-view]').forEach(v=>v.classList.toggle('hidden',v.dataset.modelView!==tab.dataset.modelTab));resizeVisible();});
  document.addEventListener('click',async e=>{const b=e.target.closest('[data-chart]');if(!b)return;try{await WildCharts.save(b.dataset.chart,b.dataset.format);}catch(err){toast('Không tải được biểu đồ: '+err.message,true);}});
+ // Điều chỉnh kích thước các biểu đồ đang hiển thị.
  function resizeVisible(){requestAnimationFrame(()=>WildCharts.resize());}
  window.WildTrackAnalytics={open(kind){if(kind==='analytics'){if(!model)loadModel();load('all');}else if(states.has(kind))load(kind);resizeVisible();},useRun(kind,id){const s=states.get(kind);if(s&&id){const changed=s.run!==id;s.run=id;if(changed||Date.now()-s.lastRefresh>2000){s.lastRefresh=Date.now();load(kind);}}},clearCurrent(kind){const s=states.get(kind);if(s){s.run='';s.lastRefresh=0;load(kind);}},refresh:load};
  window.addEventListener('resize',resizeVisible);

@@ -20,6 +20,7 @@ from sklearn.metrics import f1_score, accuracy_score
 ROOT = Path('/kaggle/working/detector-crop-pilot')
 
 
+# Chuẩn bị dữ liệu đầu vào trong môi trường Kaggle.
 def prepare_input(input_root, output, bundle=None):
     """Kaggle may mount ZIP members directly instead of retaining the archive."""
     input_root, output = Path(input_root), Path(output)
@@ -58,11 +59,14 @@ def prepare_input(input_root, output, bundle=None):
 
 
 class Views(Dataset):
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self, rows, mapping, mode):
         self.rows, self.mapping, self.mode = rows, mapping, mode
 
+    # Trả số mẫu của dataset.
     def __len__(self): return len(self.rows)
 
+    # Đọc một mẫu và trả tensor cùng nhãn tương ứng.
     def __getitem__(self, index):
         r = self.rows[index]
         view = ('context' if r.get('reviewed_detector_crop') and random.random()<.7 else 'tight') if self.mode=='train' else self.mode
@@ -78,6 +82,7 @@ class Views(Dataset):
         return tensor, self.mapping[r['class_slug']]
 
 
+# Tính các chỉ số model trên tập validation.
 def evaluate(model, loader, device):
     truth, predicted = [], []
     model.eval()
@@ -90,6 +95,7 @@ def evaluate(model, loader, device):
                 accuracy=float(accuracy_score(truth,predicted)))
 
 
+# Huấn luyện bổ sung trên các crop detector đã review.
 def main():
     global ROOT
     parser=argparse.ArgumentParser(description=__doc__)
@@ -160,6 +166,7 @@ def main():
                 baseline=baseline,excluded_train_source_count=len(excluded),detector_train_count=sum(bool(r.get('reviewed_detector_crop')) for r in train),
                 detector_validation_count=len(detector_val),method='actual detector crops manually AI-reviewed; clean replay; 3x sampler weight for detector-crop IDs; layer4+fc only; frozen BatchNorm',
                 baseline_sha256=hashlib.sha256((ROOT/'baseline.pt').read_bytes()).hexdigest())
+    # Lưu checkpoint và thông tin của lần huấn luyện.
     def save(epoch,metrics):
         torch.save(dict(architecture='resnet18',transform='letterbox224-imagenet-v1',class_to_idx=mapping,
                         model={k:v.detach().cpu() for k,v in model.state_dict().items()},epoch=epoch,config=config,validation=metrics),ROOT/'best.pt')

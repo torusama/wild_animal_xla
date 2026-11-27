@@ -20,6 +20,7 @@ BOXES = ROOT / 'data/metadata/openimages_v5_validation_bbox.csv'
 METADATA_URL = 'https://storage.googleapis.com/openimages/2018_04/validation/validation-images-with-rotation.csv'
 
 
+# Chọn các bounding box theo lớp và seed cố định.
 def sample_boxes():
     response = requests.get(CLASS_URL, timeout=30); response.raise_for_status()
     classes = {name: code for code, name in csv.reader(io.StringIO(response.text))}
@@ -40,6 +41,7 @@ def sample_boxes():
     return selected
 
 
+# Lấy thông tin nguồn và giấy phép của ảnh.
 def fetch_metadata(ids):
     response = requests.get(METADATA_URL, stream=True, timeout=60); response.raise_for_status()
     lines = (line.decode('utf-8') for line in response.iter_lines() if line)
@@ -50,6 +52,7 @@ def fetch_metadata(ids):
     return result
 
 
+# Tải ảnh nguồn và kiểm tra dữ liệu nhận được.
 def fetch(row):
     image_id = row['ImageID']; url = f'https://open-images-dataset.s3.amazonaws.com/validation/{image_id}.jpg'
     for _ in range(3):
@@ -67,6 +70,7 @@ def fetch(row):
     return {'status': 'error', 'sha256': '', 'image_url': url, 'error': last_error}
 
 
+# Chuẩn bị mẫu Open Images nhỏ để kiểm tra ban đầu.
 def main():
     if OUT.exists(): raise FileExistsError('Pilot already exists; preserve it')
     selected = sample_boxes(); ids = {r['ImageID'] for r in selected}

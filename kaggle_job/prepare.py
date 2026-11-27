@@ -9,6 +9,7 @@ import zipfile
 import pandas as pd
 
 
+# Tính SHA256 để kiểm tra nội dung file.
 def sha256(path):
     h=hashlib.sha256()
     with path.open('rb') as stream:
@@ -16,6 +17,7 @@ def sha256(path):
     return h.hexdigest()
 
 
+# Chuẩn bị gói dữ liệu và mã train để đưa lên Kaggle.
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[1])

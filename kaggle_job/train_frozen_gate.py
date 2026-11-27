@@ -18,6 +18,7 @@ INPUT=Path('/kaggle/input')
 OUT=Path('/kaggle/working/frozen-open-gate')
 
 
+# Tìm duy nhất nguồn dữ liệu có đủ file cần thiết.
 def locate(name,required):
     paths=[p for p in INPUT.rglob(name) if all((p.parent/n).exists() for n in required)]
     if len(paths)!=1:raise ValueError(f'Expected one {name}; found {len(paths)}')
@@ -25,8 +26,11 @@ def locate(name,required):
 
 
 class Crops(Dataset):
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self,items):self.items=items
+    # Trả số mẫu của dataset.
     def __len__(self):return len(self.items)
+    # Đọc một mẫu và trả tensor cùng nhãn tương ứng.
     def __getitem__(self,i):
         path,label,kind=self.items[i]
         with Image.open(path) as im:
@@ -35,6 +39,7 @@ class Crops(Dataset):
         return x,label,kind
 
 
+# Huấn luyện cổng Unknown trên đặc trưng backbone cố định.
 def main():
     torch.set_num_threads(4);torch.manual_seed(42);np.random.seed(42);random.seed(42)
     if not torch.cuda.is_available():raise RuntimeError('Kaggle GPU required')
@@ -47,6 +52,7 @@ def main():
     by_id={(r['id'],r['class_slug']):r for r in original}
     items={'train':[],'val':[]}
     raw_splits={}
+    # Kiểm tra dữ liệu và điều kiện đầu vào trước khi chạy.
     def validate(path,expected,root,raw,split):
         path=path.resolve()
         if not path.is_relative_to(root.resolve()) or hashlib.sha256(path.read_bytes()).hexdigest()!=expected:raise ValueError('Image hash/path mismatch')
@@ -72,6 +78,7 @@ def main():
     m=resnet18(weights=None);m.fc=nn.Linear(512,18);m.load_state_dict(saved['model']);m=m.cuda().eval()
     for p in m.parameters():p.requires_grad_(False)
     encoder=nn.Sequential(*list(m.children())[:-1])
+    # Trích đặc trưng và nhãn cho split được chọn.
     def extract(split):
         features=[];labels=[];kinds=[];logits=[]
         with torch.no_grad():

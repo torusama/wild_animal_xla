@@ -20,6 +20,7 @@ from sklearn.metrics import f1_score, accuracy_score
 ROOT = Path('/kaggle/working/context-frozen-bn')
 
 
+# Chuẩn bị dữ liệu đầu vào trong môi trường Kaggle.
 def prepare_input(input_root, output, bundle=None):
     """Kaggle may mount ZIP members directly instead of retaining the archive."""
     input_root, output = Path(input_root), Path(output)
@@ -58,11 +59,14 @@ def prepare_input(input_root, output, bundle=None):
 
 
 class Views(Dataset):
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self, rows, mapping, mode):
         self.rows, self.mapping, self.mode = rows, mapping, mode
 
+    # Trả số mẫu của dataset.
     def __len__(self): return len(self.rows)
 
+    # Đọc một mẫu và trả tensor cùng nhãn tương ứng.
     def __getitem__(self, index):
         r = self.rows[index]
         view = random.choice(['tight','context']) if self.mode=='train' else self.mode
@@ -81,6 +85,7 @@ class Views(Dataset):
         return tensor, self.mapping[r['class_slug']]
 
 
+# Tính các chỉ số model trên tập validation.
 def evaluate(model, loader, device):
     truth, predicted = [], []
     model.eval()
@@ -93,6 +98,7 @@ def evaluate(model, loader, device):
                 accuracy=float(accuracy_score(truth,predicted)))
 
 
+# Huấn luyện model context với BatchNorm cố định.
 def main():
     global ROOT
     parser=argparse.ArgumentParser(description=__doc__)
@@ -138,6 +144,7 @@ def main():
     config=dict(seed=42,epochs=args.epochs,device=str(device),batch_size=args.batch_size,freeze_batchnorm_stats=True,selection='mean tight/context validation macro-F1; tight F1 must stay within 0.01 of baseline',
                 test_evaluated=False,label_quality='AI-reviewed pilot, no independent expert verification',balanced_sampling=True,
                 baseline=baseline,baseline_sha256=hashlib.sha256((ROOT/'baseline.pt').read_bytes()).hexdigest())
+    # Lưu checkpoint và thông tin của lần huấn luyện.
     def save(epoch,metrics):
         torch.save(dict(architecture='resnet18',transform='letterbox224-imagenet-v1',class_to_idx=mapping,
                         model={k:v.detach().cpu() for k,v in model.state_dict().items()},epoch=epoch,config=config,validation=metrics),ROOT/'best.pt')

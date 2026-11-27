@@ -7,8 +7,9 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'results/dashboard_browser_20261126'
 
 
+# Chạy quy trình chính theo tham số được truyền vào.
 def main():
-    OUT.mkdir(exist_ok=True);errors=[]
+    OUT.mkdir(parents=True,exist_ok=True);errors=[]
     with sync_playwright() as p:
         browser=p.chromium.launch(channel='chrome',headless=True)
         page=browser.new_page(viewport=dict(width=1512,height=1100),device_scale_factor=1)
@@ -29,11 +30,11 @@ def main():
         page.locator('[data-model-tab="training"]').click()
         page.wait_for_function("WildCharts.instances.get('model-dataset')?.getOption().series.length===2")
         page.locator('[data-page="image"]').click()
-        page.locator('#image-input').set_input_files(str(ROOT/'results/giraffe_live_audit_20261126/frame_1_original_image.jpg'))
+        page.locator('#image-input').set_input_files(str(ROOT/'web/samples/lion.jpg'))
         page.wait_for_function("document.getElementById('image-original').src.startsWith('data:')")
         with page.expect_response(lambda r:'/api/image' in r.url and r.request.method=='POST',timeout=90000) as response:
             page.locator('#classify-image').click()
-        payload=response.value.json();assert payload['predictions']['original']['class_name']=='giraffe'
+        payload=response.value.json();assert payload['predictions']['original']['class_name']=='lion'
         run_id=payload['analysis_run_id']
         page.wait_for_function("WildCharts.instances.get('image-probabilities')?.getOption().series[0].data.length>0")
         assert page.locator('#image-insight-kpis').inner_text().strip()

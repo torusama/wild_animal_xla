@@ -14,6 +14,7 @@ MAX_BYTES = 700 * 1024 * 1024
 TARGET = 80
 
 
+# Lập danh sách ảnh train cần review.
 def main():
     response = requests.get(CLASS_URL, timeout=30); response.raise_for_status()
     classes = {name: code for code, name in csv.reader(io.StringIO(response.text))}

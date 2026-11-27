@@ -1,2 +1,0 @@
-# Install alongside requirements-app.txt and the existing torch/torchvision pair.
-ultralytics==8.4.219

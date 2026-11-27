@@ -24,10 +24,12 @@ BATCH_SIZE = 32
 
 
 class Letterbox:
+    # Áp dụng phép tiền xử lý đã cấu hình lên ảnh đầu vào.
     def __call__(self, im):
         return ImageOps.pad(im.convert('RGB'), (384, 384), method=Image.Resampling.BILINEAR, color=(0, 0, 0))
 
 
+# Tạo chuỗi tiền xử lý cho ảnh train hoặc đánh giá.
 def make_transform(training):
     steps = [Letterbox()]
     if training:
@@ -35,6 +37,7 @@ def make_transform(training):
     return transforms.Compose(steps + [transforms.ToTensor(), transforms.Normalize([.485, .456, .406], [.229, .224, .225])])
 
 
+# Cắt đối tượng từ ảnh theo vùng đã chọn.
 def crop_image(image, box, padding=.1):
     """MD box is normalized x/y/width/height; pad and clip to image boundaries."""
     x, y, w, h = box
@@ -48,13 +51,16 @@ def crop_image(image, box, padding=.1):
 
 
 class PilotDataset(Dataset):
+    # Khởi tạo dữ liệu và cấu hình cho đối tượng.
     def __init__(self, source, rows, mapping, mode):
         self.source, self.rows, self.mapping, self.mode = source, rows, mapping, mode
         self.transform = make_transform(mode == 'train')
 
+    # Trả số mẫu của dataset.
     def __len__(self):
         return len(self.rows)
 
+    # Đọc một mẫu và trả tensor cùng nhãn tương ứng.
     def __getitem__(self, index):
         row = self.rows[index]
         path = self.source / 'data/processed' / row['relative_path']
@@ -68,6 +74,7 @@ class PilotDataset(Dataset):
         return self.transform(image), self.mapping[row['class_slug']], index
 
 
+# Tìm các gói dữ liệu cần cho thí nghiệm.
 def locate_inputs():
     roots = [p.parents[2] for p in INPUT.rglob('pilot_manifest.csv')
              if (p.parents[2] / 'configs/classes.json').is_file() and (p.parents[2] / 'data/processed').is_dir()]
@@ -82,6 +89,7 @@ def locate_inputs():
     return roots[0], boxes[0], checkpoints[0]
 
 
+# Nạp và kiểm tra các dòng manifest.
 def load_rows(source, box_path):
     manifest = pd.read_csv(source / 'data/manifests/pilot_manifest.csv', dtype=str, keep_default_na=False)
     boxes = pd.read_csv(box_path, dtype=str, keep_default_na=False)
@@ -113,6 +121,7 @@ def load_rows(source, box_path):
     return rows
 
 
+# Tính các chỉ số model trên tập validation.
 def evaluate(model, loader, classes, device, name, save=True):
     from sklearn.metrics import classification_report, confusion_matrix, f1_score
     model.eval(); targets = []; predictions = []; indexes = []; loss_sum = 0
@@ -153,6 +162,7 @@ def evaluate(model, loader, classes, device, name, save=True):
     return score, loss
 
 
+# Huấn luyện model thử nghiệm trên crop động vật.
 def main():
     if not torch.cuda.is_available(): raise RuntimeError('Kaggle GPU unavailable')
     if OUTPUT.exists(): raise RuntimeError('Output exists')

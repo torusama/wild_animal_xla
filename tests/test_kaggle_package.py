@@ -11,6 +11,7 @@ from PIL import Image
 
 
 class PackageTests(unittest.TestCase):
+    # Kiểm tra chỉ đóng gói ảnh đã được chấp nhận.
     def test_reviewed_package_and_rejection_of_unreviewed_image(self):
         repo=Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as tmp:
@@ -28,6 +29,7 @@ class PackageTests(unittest.TestCase):
                 digest=hashlib.sha256(path.read_bytes()).hexdigest()
                 records.append(dict(id=str(i),sha256=digest,raw_sha256=digest,dhash=str(i),camera=f'camera{i}',group_id=f'group{i}',split=split,relative_path=rel,class_slug=cls,class_index={'background':0,'lion':1}[cls]))
                 reviews.append(dict(id=str(i),sha256=digest,decision='accept'))
+            # Ghi các dòng dữ liệu thành bảng CSV.
             def write_rows(name,rows):
                 with (root/'data/manifests'/name).open('w',newline='') as f:
                     writer=csv.DictWriter(f,fieldnames=rows[0]);writer.writeheader();writer.writerows(rows)

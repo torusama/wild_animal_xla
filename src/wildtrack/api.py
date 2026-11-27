@@ -27,13 +27,20 @@ from wildtrack.processing.video import process_video
 from wildtrack.processing.live import LiveSession, validate_stream_url
 from wildtrack.classification.detection import annotate_detections
 from wildtrack.classification.selection import scene_assets, verify_scene_assets
+from wildtrack.model_assets import ensure_models
+from wildtrack.sample_assets import ensure_samples
 from wildtrack.analytics import AnalysisStore, MODEL_ID, MODEL_NAME, model_report, observations_csv
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
+# Chuẩn bị tài nguyên khi mở server và dừng phiên khi thoát.
 @asynccontextmanager
 async def lifespan(app):
+    if (ROOT/'configs/model_download.json').is_file():
+        await run_in_threadpool(ensure_models, ROOT)
+    if (ROOT/'configs/sample_download.json').is_file():
+        await run_in_threadpool(ensure_samples, ROOT)
     analysis_store().recover_interrupted()
     yield
     for session in list(live_sessions.values()):session.stop()
@@ -55,6 +62,7 @@ video_sessions_lock = threading.Lock()
 server_instance = uuid.uuid4().hex
 
 
+# Đọc và kiểm tra cấu hình filter từ request.
 def settings(raw):
     try:
         return FilterConfig(**json.loads(raw))
@@ -62,17 +70,20 @@ def settings(raw):
         raise HTTPException(400, f'Cấu hình filter không hợp lệ: {exc}') from exc
 
 
+# Mã hóa ảnh RGB thành PNG để trả về trình duyệt.
 def encode_png(image):
     out = io.BytesIO()
     Image.fromarray(image).save(out, format='PNG')
     return 'data:image/png;base64,' + base64.b64encode(out.getvalue()).decode('ascii')
 
 
+# Lấy đường dẫn checkpoint của model được chọn.
 def checkpoint_path(model):
     if model == MODEL_ID:return selected_scene_assets()['checkpoint']
     raise HTTPException(400, 'Model không hợp lệ')
 
 
+# Đọc cấu hình classifier và detector đã được chấp nhận.
 def selected_scene_assets():
     try:
         return scene_assets(ROOT)
@@ -80,6 +91,7 @@ def selected_scene_assets():
         raise HTTPException(503,f'Không tải được lựa chọn model đã kiểm tra: {exc}') from exc
 
 
+# Kiểm tra weights và thư viện cần để phân loại.
 def validate_model_ready(model=MODEL_ID):
     checkpoint = checkpoint_path(model)
     if not checkpoint.exists():
@@ -93,6 +105,7 @@ def validate_model_ready(model=MODEL_ID):
     return checkpoint
 
 
+# Tìm bộ dự đoán đã nạp và còn khớp weights hiện tại.
 def _cached_predictor(model):
     checkpoint = checkpoint_path(model)
     detector_path = selected_scene_assets()['detector'] if model==MODEL_ID else None
@@ -104,6 +117,7 @@ def _cached_predictor(model):
     return None
 
 
+# Nạp hoặc dùng lại bộ dự đoán của model hiện tại.
 def get_predictor(model=MODEL_ID):
     checkpoint = validate_model_ready(model)
     with predictor_lock:
@@ -133,22 +147,28 @@ _REAL_GET_PREDICTOR = get_predictor
 
 class _AsyncPredictor:
     """Wait on a background-loaded predictor only when inference begins."""
+    # Giữ tác vụ nạp model để chờ khi cần suy luận.
     def __init__(self, future):
         self._future = future
 
+    # Kiểm tra model đã được nạp xong hay chưa.
     def ready(self):
         return self._future.done()
 
+    # Chờ bộ dự đoán được nạp và trả kết quả.
     def wait_ready(self):
         return self._future.result()
 
+    # Lấy danh sách lớp từ bộ dự đoán đã nạp.
     @property
     def classes(self):
         return self._future.result().classes
 
+    # Dự đoán nhãn và xác suất cho một ảnh.
     def predict(self, image):
         return self._future.result().predict(image)
 
+    # Phân loại các vùng động vật đã được xác định.
     def predict_with_proposals(self, image, proposals):
         predictor = self._future.result()
         predict = getattr(predictor, 'predict_with_proposals', None)
@@ -157,6 +177,7 @@ class _AsyncPredictor:
         return predictor.predict(image)
 
 
+# Nạp model ở luồng nền để giao diện không phải chờ.
 def _start_predictor_future(model):
     checkpoint = validate_model_ready(model)
     key = (model, str(checkpoint))
@@ -176,6 +197,7 @@ def _start_predictor_future(model):
         return future
 
 
+# Trả trạng thái hiện tại của tài nguyên hoặc phiên xử lý.
 @app.get('/api/status')
 def status():
     assets=selected_scene_assets()
@@ -185,11 +207,12 @@ def status():
             'review_sample_ready': (ROOT/'data/kaggle_presence_pilot_20261124/fixed_review_sample.csv').is_file()}
 
 
+# Theo dõi phiên bản giao diện để tải lại khi phát triển.
 @app.get('/api/dev-version')
 def dev_version():
     if os.environ.get('WILDTRACK_DEV_RELOAD') != '1':
         return {'enabled':False}
-    assets = [ROOT/'web'/name for name in ('index.html','style.css','app.js','live.js','video.js','video-layout.js','samples.js','samples.css','analytics.js','analytics.css','charts.js')]
+    assets = [ROOT/'web'/name for name in ('index.html','style.css','app.js','live.js','video.js','video-export.js','video-layout.js','samples.js','samples.css','analytics.js','analytics.css','charts.js')]
     versions = [str(path.stat().st_mtime_ns) if path.exists() else 'missing' for path in assets]
     return {'enabled':True, 'version':':'.join([server_instance,*versions])}
 
@@ -208,6 +231,7 @@ class LiveWarmup(BaseModel):
     model: str = MODEL_ID
 
 
+# Kiểm tra filter trước khi áp dụng lên livestream.
 def live_settings(raw):
     config = settings(raw)
     try:
@@ -217,6 +241,7 @@ def live_settings(raw):
     return config
 
 
+# Nạp trước model dùng cho phân loại livestream.
 @app.post('/api/live/warmup')
 def warmup_live(request: LiveWarmup):
     validate_model_ready(request.model)
@@ -227,6 +252,7 @@ def warmup_live(request: LiveWarmup):
     return {'ready': False}
 
 
+# Tạo phiên đọc stream và lưu các kết quả phân loại.
 @app.post('/api/live')
 def start_live(request: LiveStart):
     try:
@@ -249,6 +275,7 @@ def start_live(request: LiveStart):
         ident = uuid.uuid4().hex
         store=analysis_store()
         run_id=store.start('live','Livestream',selected_scene_assets()['version'],asdict(config))
+        # Ghi dự đoán hai nhánh của frame livestream.
         def save_live(result):
             for branch in ('original','processed'):
                 store.record(run_id,result['frame_seq'],branch,dict(result[branch],class_names=result['classes'],filter_config=result['filter_config'],config_version=result['config_version']),result.get('video_time'))
@@ -260,6 +287,7 @@ def start_live(request: LiveStart):
     return {'id':ident,'analysis_run_id':run_id}
 
 
+# Tìm phiên livestream theo mã định danh.
 def find_live(ident):
     with live_sessions_lock:
         session = live_sessions.get(ident)
@@ -267,6 +295,7 @@ def find_live(ident):
     return session
 
 
+# Trả trạng thái và đồng bộ thời điểm livestream.
 @app.get('/api/live/{ident}')
 def live_status(ident: str, position: float | None = None):
     session = find_live(ident)
@@ -278,6 +307,7 @@ def live_status(ident: str, position: float | None = None):
     return session.status()
 
 
+# Truyền các frame xem trước đến trình duyệt.
 @app.get('/api/live/{ident}/preview')
 def live_preview(ident: str):
     session = find_live(ident)
@@ -287,6 +317,7 @@ def live_preview(ident: str):
                              headers={'Cache-Control':'no-store'})
 
 
+# Cập nhật filter cho phiên livestream đang chạy.
 @app.post('/api/live/{ident}/config')
 def update_live_config(ident: str, request: LiveConfig):
     session = find_live(ident)
@@ -297,12 +328,14 @@ def update_live_config(ident: str, request: LiveConfig):
     return {'updated':True}
 
 
+# Dừng phiên livestream được yêu cầu.
 @app.post('/api/live/{ident}/stop')
 def stop_live(ident: str):
     find_live(ident).stop()
     return {'state':'stopped'}
 
 
+# Xử lý ảnh và so sánh dự đoán trước sau filter.
 @app.post('/api/image')
 async def image(file: UploadFile = File(...), config: str = Form('{}'), mode: str = Form('process'), model: str = Form(MODEL_ID), fixed_canvas: bool = Form(False), context: str = Form('image')):
     if context not in ('image','video','live'):raise HTTPException(400,'Ngữ cảnh phân tích không hợp lệ')
@@ -352,12 +385,14 @@ class ReviewDecision(BaseModel):
     note: str = ''
 
 
+# Đọc bảng quyết định review dữ liệu.
 def read_review():
     path = ROOT/'data/manifests/review.csv'
     if not path.exists(): return pd.DataFrame()
     return pd.read_csv(path, dtype={'id':str,'sha256':str}, keep_default_na=False)
 
 
+# Lọc và phân trang ảnh cần review.
 @app.get('/api/review')
 def review(species: str = '', split: str = 'test', pending: bool = True, page: int = 1, scope: str = 'all'):
     if scope not in ('all','sample'): raise HTTPException(400, 'Phạm vi review không hợp lệ')
@@ -381,6 +416,7 @@ def review(species: str = '', split: str = 'test', pending: bool = True, page: i
             'count':len(subset),'pages':(len(subset)+7)//8,'items':items}
 
 
+# Lấy ảnh review và chỉ khôi phục nguồn khớp hash.
 @app.get('/api/review/image/{sha256}')
 def review_image(sha256: str):
     if len(sha256)!=64 or any(c not in '0123456789abcdef' for c in sha256): raise HTTPException(400,'Invalid image ID')
@@ -418,6 +454,7 @@ def review_image(sha256: str):
     return FileResponse(path,media_type='image/jpeg')
 
 
+# Lưu quyết định review theo đúng định danh ảnh.
 @app.post('/api/review')
 def save_review(decisions: list[ReviewDecision]):
     path=ROOT/'data/manifests/review.csv'
@@ -437,19 +474,23 @@ def save_review(decisions: list[ReviewDecision]):
     return {'saved':len(decisions)}
 
 
+# Mở kho lịch sử phân tích SQLite của project.
 def analysis_store():return AnalysisStore(ROOT/'data/analytics/wildtrack.sqlite3')
 
 
+# Tổng hợp lịch sử dự đoán theo bộ lọc được chọn.
 @app.get('/api/analytics')
 def analytics(kind: str='all',branch: str='original',days: int=Query(0,ge=0,le=3650),run_id: str | None=None):
     try:return analysis_store().summary(kind,branch,days,run_id)
     except ValueError as exc:raise HTTPException(400,str(exc)) from exc
 
 
+# Trả số liệu đánh giá model cho giao diện.
 @app.get('/api/analytics/model')
 def analytics_model():return model_report(ROOT)
 
 
+# Xuất lịch sử phân tích thành JSON hoặc CSV.
 @app.get('/api/analytics/export')
 def export_analytics(kind: str='all',branch: str='original',days: int=Query(0,ge=0,le=3650),run_id: str | None=None,format: str='json'):
     if format not in ('json','csv'):raise HTTPException(400,'Định dạng không hợp lệ')
@@ -459,6 +500,7 @@ def export_analytics(kind: str='all',branch: str='original',days: int=Query(0,ge
     return Response(body,media_type='application/json' if format=='json' else 'text/csv; charset=utf-8',headers={'Content-Disposition':f'attachment; filename="wildtrack-{kind}.{format}"'})
 
 
+# Xuất báo cáo đánh giá model thành JSON.
 @app.get('/api/analytics/model/export')
 def export_model_report():
     return Response(json.dumps(model_report(ROOT),ensure_ascii=False,indent=2),media_type='application/json',headers={'Content-Disposition':'attachment; filename="wildtrack-model-report.json"'})
@@ -469,6 +511,7 @@ class VideoSessionStart(BaseModel):
     model: str = MODEL_ID
 
 
+# Tạo phiên phân loại frame trong lúc phát video.
 @app.post('/api/video-session')
 def start_video_session(payload: VideoSessionStart):
     predictor = _AsyncPredictor(_start_predictor_future(payload.model))
@@ -480,6 +523,7 @@ def start_video_session(payload: VideoSessionStart):
     return {'id':ident,'analysis_run_id':run_id}
 
 
+# Tìm phiên phân tích video theo mã định danh.
 def find_video_session(ident):
     with video_sessions_lock:
         session=video_sessions.get(ident)
@@ -487,6 +531,7 @@ def find_video_session(ident):
     return session
 
 
+# Áp dụng filter và phân loại frame video gửi lên.
 @app.post('/api/video-session/{ident}/frame')
 async def analyze_video_frame(ident: str, file: UploadFile = File(...), position: float = Form(...), config: str = Form('{}')):
     if not np.isfinite(position) or position < 0:raise HTTPException(400,'Thời điểm video không hợp lệ')
@@ -500,6 +545,7 @@ async def analyze_video_frame(ident: str, file: UploadFile = File(...), position
         processed=apply_filters(frame,cfg,fixed_canvas=True)
     except (OSError, ValueError, Image.DecompressionBombError, UnidentifiedImageError) as exc:
         raise HTTPException(400,f'Không đọc được frame: {exc}') from exc
+    # Chạy suy luận cho frame và lưu kết quả của phiên.
     def analyze():
         predictor=session['predictor']
         predictor.wait_ready()
@@ -520,6 +566,7 @@ async def analyze_video_frame(ident: str, file: UploadFile = File(...), position
     return result
 
 
+# Phân loại lại frame sau khi chỉnh filter.
 @app.post('/api/video-session/{ident}/frame/{seq}/processed')
 async def classify_processed_video_frame(ident: str, seq: int, config: str = Form('{}'), file: UploadFile | None = File(None)):
     session=find_video_session(ident);cfg=settings(config)
@@ -535,9 +582,13 @@ async def classify_processed_video_frame(ident: str, seq: int, config: str = For
     if content is None:
         content=await file.read(25*1024*1024+1)
         if len(content)>25*1024*1024:raise HTTPException(413,'Frame vượt giới hạn 25 MB')
+    # Chạy suy luận cho frame và lưu kết quả của phiên.
     def analyze():
-        with Image.open(io.BytesIO(content)) as im:
-            im.load();frame=np.asarray(ImageOps.exif_transpose(im).convert('RGB'))
+        try:
+            with Image.open(io.BytesIO(content)) as im:
+                im.load();frame=np.asarray(ImageOps.exif_transpose(im).convert('RGB'))
+        except (OSError, ValueError, Image.DecompressionBombError, UnidentifiedImageError) as exc:
+            raise HTTPException(400, f'Không đọc được frame: {exc}') from exc
         filtered=apply_filters(frame,cfg,fixed_canvas=True)
         predictor=session['predictor'];predictor.wait_ready()
         with predictor_lock:prediction=predictor.predict(filtered)
@@ -550,6 +601,7 @@ async def classify_processed_video_frame(ident: str, seq: int, config: str = For
     return result
 
 
+# Đóng phiên video và hoàn tất lịch sử phân tích.
 @app.post('/api/video-session/{ident}/stop')
 def stop_video_session(ident: str):
     session=find_video_session(ident)
@@ -561,6 +613,7 @@ def stop_video_session(ident: str):
     return {'state':'complete'}
 
 
+# Tạo tác vụ xuất video và tùy chọn phân loại frame.
 @app.post('/api/video')
 async def start_video(file: UploadFile = File(...), config: str = Form('{}'), classify: bool = Form(False), stride: int = Form(15), window: int = Form(5), model: str = Form(MODEL_ID)):
     if not 1<=stride<=300 or not 1<=window<=60: raise HTTPException(400,'Thông số video không hợp lệ')
@@ -581,7 +634,9 @@ async def start_video(file: UploadFile = File(...), config: str = Form('{}'), cl
     store=analysis_store();run_id=store.start('video',Path(file.filename or 'Video').name,selected_scene_assets()['version'],asdict(cfg),dict(stride=stride,window=window,classify=classify))
     job={'id':ident,'analysis_run_id':run_id,'state':'running','progress':{'frames':0,'total':0,'phase':'loading_model' if classify else 'processing'},'error':None,'cancel':threading.Event(),'source':source,'output':destination}
     with jobs_lock: jobs[ident]=job
+    # Thực thi tác vụ video nền và cập nhật tiến độ.
     def run():
+        # Lưu kết quả phân loại của frame video.
         def save_frame(index,position,branch,prediction):store.record(run_id,index,branch,dict(prediction,class_names=predictor_model.classes),position)
         iterator=None
         try:
@@ -611,24 +666,28 @@ async def start_video(file: UploadFile = File(...), config: str = Form('{}'), cl
     return {'id':ident,'analysis_run_id':run_id}
 
 
+# Tìm tác vụ xử lý video theo mã định danh.
 def find_job(ident):
     with jobs_lock: job=jobs.get(ident)
     if not job: raise HTTPException(404,'Không tìm thấy tác vụ video')
     return job
 
 
+# Trả tiến độ và lỗi của tác vụ xuất video.
 @app.get('/api/video/{ident}')
 def video_status(ident: str):
     job=find_job(ident)
     return {key:job[key] for key in ('id','analysis_run_id','state','progress','error')}
 
 
+# Yêu cầu hủy tác vụ xuất video.
 @app.post('/api/video/{ident}/cancel')
 def cancel_video(ident: str):
     job=find_job(ident);job['cancel'].set()
     return {'state':job['state']}
 
 
+# Trả file MP4 khi tác vụ xuất đã hoàn tất.
 @app.get('/api/video/{ident}/download')
 def download_video(ident: str):
     job=find_job(ident)

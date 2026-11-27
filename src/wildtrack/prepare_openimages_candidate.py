@@ -16,6 +16,7 @@ SOURCE = ROOT / 'data/openimages_18_animals_v7'
 SPLITS = ('train', 'validation', 'test')
 
 
+# Tính độ chồng lấp giữa hai bounding box.
 def overlap(a, b):
     ax1, ax2, ay1, ay2 = (float(a[k]) for k in ('XMin', 'XMax', 'YMin', 'YMax'))
     bx1, bx2, by1, by2 = (float(b[k]) for k in ('XMin', 'XMax', 'YMin', 'YMax'))
@@ -24,6 +25,7 @@ def overlap(a, b):
     return intersection / union if union else 0.0
 
 
+# Chuẩn hóa crop Open Images để đưa vào review.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
@@ -64,6 +66,7 @@ def main():
                                       'box_iou': round(iou, 6)})
 
     output.mkdir(parents=True)
+    # Kiểm tra và chuẩn hóa crop ứng viên từ ảnh nguồn.
     def process(item):
         index, row = item
         if index in excluded:

@@ -23,6 +23,7 @@ BATCH_SIZE = 64
 SEED = 42
 
 
+# Kiểm tra nhãn, đường dẫn và split trong manifest.
 def check_manifest(manifest):
     if set(manifest.pilot_role) != {'weak_train', 'weak_val'} or set(manifest.split) != {'train', 'val'}:
         raise ValueError('Only the weak train/validation pilot is permitted')
@@ -42,6 +43,7 @@ def check_manifest(manifest):
             raise ValueError('Unexpected pilot class counts')
 
 
+# Tìm thư mục gốc của dữ liệu thí nghiệm.
 def source_root():
     candidates = []
     for path in INPUT.rglob('pilot_manifest.csv'):
@@ -53,6 +55,7 @@ def source_root():
     return candidates[0]
 
 
+# Tìm checkpoint gốc để so sánh hoặc khởi tạo.
 def baseline_checkpoint():
     matches = []
     for path in INPUT.rglob('best.pt'):
@@ -65,6 +68,7 @@ def baseline_checkpoint():
     return matches[0]
 
 
+# Gom các mẫu và nhãn cho thí nghiệm.
 def collect(model, loader, device):
     model.eval()
     truth, predicted = [], []
@@ -84,6 +88,7 @@ def collect(model, loader, device):
     return truth, predicted, loss_total / len(truth)
 
 
+# Lưu kết quả đánh giá trên validation.
 def save_validation(name, model, loader, classes, device):
     truth, predicted, loss = collect(model, loader, device)
     labels = list(range(len(classes)))
@@ -96,6 +101,7 @@ def save_validation(name, model, loader, classes, device):
     return f1
 
 
+# Huấn luyện model hiện diện có regularization.
 def main():
     if not torch.cuda.is_available():
         raise RuntimeError('Kaggle GPU unavailable')

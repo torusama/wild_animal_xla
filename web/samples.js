@@ -12,6 +12,7 @@
   ];
   let loading = false;
 
+  // Tạo khu vực chọn các mẫu ảnh video hoặc stream.
   function makePanel(target, title, subtitle, live = false) {
     const panel = document.createElement('section');
     panel.className = `card sample-panel${live ? ' sample-live' : ''}`;
@@ -35,6 +36,7 @@
     return {list, count};
   }
 
+  // Tạo thẻ mẫu có ảnh minh họa và thông tin nguồn.
   function makeCard(item, action, live = false) {
     const card = document.createElement('div'); card.className = 'sample-card';
     const button = document.createElement('button'); button.type = 'button'; button.className = 'sample-button';
@@ -56,6 +58,7 @@
     card.append(button, credit); return card;
   }
 
+  // Tải mẫu đã chọn rồi đưa vào luồng xử lý.
   async function useFile(item) {
     if (loading) return;
     if (item.type === 'video' && document.querySelector('#start-video').disabled && typeof videoFile !== 'undefined' && videoFile) {
@@ -76,6 +79,7 @@
     finally { loading = false; }
   }
 
+  // Điền URL stream mẫu và bắt đầu kết nối.
   function useLive(item) {
     const input = document.querySelector('#live-url');
     if (input.disabled) { toast('Dừng livestream hiện tại trước khi chọn mẫu khác.', true); return; }

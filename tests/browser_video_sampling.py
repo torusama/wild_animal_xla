@@ -12,6 +12,7 @@ from playwright.async_api import async_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# Chạy quy trình chính theo tham số được truyền vào.
 async def main():
     image = 'data:image/jpeg;base64,' + base64.b64encode((ROOT/'web/samples/lion.jpg').read_bytes()).decode()
     positions = []
@@ -21,6 +22,7 @@ async def main():
         page = await browser.new_page(viewport={'width':1450,'height':1000})
         page.on('pageerror', lambda error: errors.append(str(error)))
 
+        # Giả lập API suy luận chậm để kiểm tra hàng chờ frame.
         async def slow_prediction(route):
             body = route.request.post_data_buffer
             position = float(re.search(rb'name="position"\r\n\r\n([^\r]+)',body).group(1))

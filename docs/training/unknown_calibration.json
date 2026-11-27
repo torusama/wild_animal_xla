@@ -1,0 +1,14 @@
+{
+  "checkpoint_sha256": "8085cea425812b2403ca96638ec67ab5e991fdb893d7d499af6c349b482ddc16",
+  "selected": {
+    "delta": 3.023209810256958,
+    "known_macro_f1": 0.968181891021539,
+    "detector_macro_f1": 0.5846560846560847,
+    "known_rejected": 0.0060790273556231,
+    "outside_recall": 0.9764705882352941,
+    "background_recall": 0.926829268292683,
+    "score": 0.9516499282639885
+  },
+  "method": "Unknown bias only; maximum 1% known validation rejection; threshold selected on original validation only. No fresh-known, diagnostic or external frames used.",
+  "limits": "Validation reused. External acceptance remains required."
+}

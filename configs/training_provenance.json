@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "model_version": "convnext-open-calibrated-20261126",
+  "model_sha256": "f3150d54a4cb6f84d044756ce847866fb297e2d901044dcbc349f62d18027cf7",
+  "training_notebook": {
+    "url": "https://www.kaggle.com/code/vtan2405/wildtrack-convnext-open-pilot",
+    "kernel": "vtan2405/wildtrack-convnext-open-pilot",
+    "execution_version": 4,
+    "status": "COMPLETE",
+    "public": true,
+    "publication_metadata_version": 5,
+    "publication_reran_training": false,
+    "source_file": "wildtrack-convnext-open-pilot.py",
+    "source_sha256": "ecc12e2defe9db796ebc9a295f3161501602fd0d9e2f58ec37c009d3659e9f2a",
+    "local_training_script": "kaggle_job/train_convnext_probe.py",
+    "local_changes": "Adds input/output arguments and short Vietnamese function comments. Training operations remain unchanged.",
+    "execution_source_verified_against_public_version": true,
+    "history_matches_current_model_report": true
+  },
+  "post_training": {
+    "script": "kaggle_job/calibrate_convnext_unknown.py",
+    "operation": "Adjust Unknown bias using validation only; weights served by the web are calibrated after the Kaggle training run.",
+    "input_checkpoint_sha256": "8085cea425812b2403ca96638ec67ab5e991fdb893d7d499af6c349b482ddc16",
+    "evidence": "docs/training/unknown_calibration.json"
+  },
+  "datasets": [
+    {
+      "kaggle_id": "vtan2405/wild-animals-18-context-20261126",
+      "role": "Reviewed Open Images tight/context crops, 18 target classes"
+    },
+    {
+      "kaggle_id": "vtan2405/wildtrack-detector-crops-20261126",
+      "role": "Reviewed actual detector crops and exclusion decisions"
+    },
+    {
+      "kaggle_id": "vtan2405/wildtrack-reviewed-unknown-20261126",
+      "role": "Reviewed outside-species and background Unknown examples"
+    },
+    {
+      "kaggle_id": "vtan2405/wildtrack-diverse-unknown-20261126",
+      "role": "Additional reviewed outside-species Unknown examples"
+    }
+  ],
+  "known_source_splits": {
+    "train": 1150,
+    "val": 329
+  },
+  "training_views": {
+    "train:known_tight": 1143,
+    "train:known_context": 1143,
+    "val:known_tight": 329,
+    "train:known_detector": 68,
+    "val:known_detector": 22,
+    "train:unknown": 283,
+    "val:unknown": 126
+  },
+  "dataset_backup": {
+    "filename": "24127318_dataset_backup.zip",
+    "sha256": "c552ecbc7cbae1484ddbafa3edd156a91944dd8fa45abd7efc0e509848ea47b8",
+    "relative_to_repo": "../submission/24127318_dataset_backup.zip",
+    "contains_snapshot_safari_or_presence_pilot": false,
+    "independent_test": false,
+    "baseline_sha256_matches_training_configuration": true
+  },
+  "legacy": {
+    "dataset": "Snapshot Safari 2024 / WildTrack Presence Pilot",
+    "config": "configs/dataset_selection.json",
+    "used_for_current_model": false,
+    "local_data_present": false
+  },
+  "visibility": "Only the training notebook was made public. Existing training datasets were not changed or deleted.",
+  "preparation_command": "python -m wildtrack.dataset --backup <accepted-backup.zip>",
+  "preparation_module": "src/wildtrack/training_data.py"
+}

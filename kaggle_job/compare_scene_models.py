@@ -17,6 +17,7 @@ from evaluate_scene_pilot import iou
 ROOT=Path(__file__).resolve().parents[1]
 
 
+# So sánh các model trên cùng ảnh toàn cảnh.
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--candidate',type=Path)

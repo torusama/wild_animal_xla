@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "provider": "kaggle",
+  "dataset": "vtan2405/wildtrack-ai-lab03-demo-media",
+  "version": 2,
+  "files": {
+    "camel.jpg": {
+      "bytes": 257649,
+      "sha256": "2b33d421d7865d32e30564b91d37bf8bb1d2b6acd7066711633788abe931644e"
+    },
+    "cheetah-video-poster.jpg": {
+      "bytes": 37366,
+      "sha256": "bbb71cf9db248159d61384a4cbea97483b1c7a3bb8f345c643de13181269c0fc"
+    },
+    "cheetah-video.mp4": {
+      "bytes": 809782,
+      "sha256": "23b49e96427c4792c1bf0a6772450576742f428705324b4c5990f867089d59b4"
+    },
+    "cheetah.jpg": {
+      "bytes": 267066,
+      "sha256": "7b188a06b1187005c6a333c8676cd7dd0255372c8556c11ccd561c41fc37a4be"
+    },
+    "crocodile.jpg": {
+      "bytes": 202431,
+      "sha256": "40d763a595f8678fbec11d6b7d3661b0dc8b8438c1de66535c0276accf8ef221"
+    },
+    "deer.jpg": {
+      "bytes": 167184,
+      "sha256": "3e55146a807eb022883002402b9a3c01c7f9fecc9297f7de10db124a0ab75677"
+    },
+    "dog.jpg": {
+      "bytes": 160675,
+      "sha256": "3f1551244c72a0a937cc6fc43fa926b9525284b2afb0ce3a95da71881437d6a4"
+    },
+    "dolphin-video-poster.jpg": {
+      "bytes": 22575,
+      "sha256": "f71e0c9f4c9038545ae184391dd54d3b63747e179ca5462d6b04db308f0158d4"
+    },
+    "dolphin-video.mp4": {
+      "bytes": 878391,
+      "sha256": "90ca343ab6c2df1da9a6df4b822865d2c5e09ced111d8e9a41c0ab26e4d9a1c5"
+    },
+    "dolphin.jpg": {
+      "bytes": 111451,
+      "sha256": "851cd932824527670cbcac64cf4e2a83f8ad2fb1aa08ca0cde979ba22b2919fd"
+    },
+    "elephant-video-poster.jpg": {
+      "bytes": 48974,
+      "sha256": "7b845c03324461eb4c13ace4fde3942db787e318a19ae16b979d4ec3d18abb0c"
+    },
+    "elephant-video.mp4": {
+      "bytes": 784055,
+      "sha256": "557f727b2649b83d1c5d0f59109c01543c7e247a2259eb6352d33d207c67cb12"
+    },
+    "elephant-zebra.jpg": {
+      "bytes": 213690,
+      "sha256": "64ba3f5f15f699bce5ab9d3a4b0a6f7566847066da5f4cc49e161d2c34468260"
+    },
+    "elephant.jpg": {
+      "bytes": 237417,
+      "sha256": "63f7a4ed5a56af8d06692a8d11e6c5b2a2239b44d7b58a3bfad1dbf0f58e9f6b"
+    },
+    "giraffe-video-poster.jpg": {
+      "bytes": 30630,
+      "sha256": "7650d1ce633e5400ca48fc766bb561080e53a4061c2ed8c12016314146d42018"
+    },
+    "giraffe-video.mp4": {
+      "bytes": 445518,
+      "sha256": "bd804f1ae7fa206e24a138ea37a2692d1d9822998742307d7b80ac02e8b0a0b5"
+    },
+    "giraffes.jpg": {
+      "bytes": 185537,
+      "sha256": "a1c720497785155b1351cbe36a35463de7814bfae7de5454d589096615e9839e"
+    },
+    "landscape.jpg": {
+      "bytes": 205827,
+      "sha256": "b2e2451def18ea86348aba57d54e96b2972372b8cd810a5926b3400c678a1d0f"
+    },
+    "leopard-video-poster.jpg": {
+      "bytes": 35893,
+      "sha256": "edc1e4704300b14f0abfd5edbe77e3937ee6d4d95e6f87112da2663fe45fb869"
+    },
+    "leopard-video.mp4": {
+      "bytes": 483916,
+      "sha256": "0d82adbb27760bb7bfe9dcab9cdfada2d3c75c5d1bf9b41676307aafa13ed2ce"
+    },
+    "leopard.jpg": {
+      "bytes": 287700,
+      "sha256": "ea5c7665f95fd4da17be700679d14a87908bbc8ba478d0798ee1775d87524263"
+    },
+    "lion-video-poster.jpg": {
+      "bytes": 38802,
+      "sha256": "1e382a85a54d82d20f5762dba23cd08b3a66d489154febf66f613050b0902f64"
+    },
+    "lion-video.mp4": {
+      "bytes": 461433,
+      "sha256": "0b4cc101dbb7ba8e5c74c67feeaf125d015620c3f6d1f40c2ef51bfb75d312e4"
+    },
+    "lion.jpg": {
+      "bytes": 196015,
+      "sha256": "726c49656051529787920f840525bba5c1d41dc6ea831905c485c7a55bc97990"
+    },
+    "monkey.jpg": {
+      "bytes": 293706,
+      "sha256": "15a1387d36162ba53feedfb7e6697c7531b395a24ad917a4a5c70f5cba0f275a"
+    },
+    "penguin-video-poster.jpg": {
+      "bytes": 37494,
+      "sha256": "694d4ec2465d3e94afe5126a5d0938f1a800121b510bd4bbb62eee054cedb97d"
+    },
+    "penguin-video.mp4": {
+      "bytes": 659567,
+      "sha256": "6b08552badd5242baf6fc1636a401b396b3c585351228fbe72c25ec7842e17ab"
+    },
+    "penguin.jpg": {
+      "bytes": 391816,
+      "sha256": "5cdb8867a0173c871fcf1ef969f5accdb0c1d25c0fa9d3a6407fae1009b46095"
+    },
+    "snake.jpg": {
+      "bytes": 139843,
+      "sha256": "7af6db5d1e9827ef77635fd52dc8f216301699018f1dbb092917a0a3ffe3f5d6"
+    },
+    "tiger.jpg": {
+      "bytes": 264802,
+      "sha256": "e235de1efcda98a2ea20c18a429cc6545b1c08392517d0b7f342819e25facc7e"
+    },
+    "wild-dog-video-poster.jpg": {
+      "bytes": 41403,
+      "sha256": "412f2e961633c3212c9ccea4ec1296bad9c896ba46706646195ccf234c8a0d7e"
+    },
+    "wild-dog-video.mp4": {
+      "bytes": 741408,
+      "sha256": "e08ad8a337fb2a8a5469bef060078e246454e2f6491fbce6aaffddff2ccd6e52"
+    }
+  },
+  "directory": "web-demo-media"
+}

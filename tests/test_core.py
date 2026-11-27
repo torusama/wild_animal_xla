@@ -69,5 +69,27 @@ class ProcessingTests(unittest.TestCase):
             next(iterator);iterator.close()
             self.assertFalse(target.exists())
 
+    def test_video_emits_real_prediction_for_each_frame(self):
+        class FakePredictor:
+            classes=['lion']
+            def __init__(self): self.calls=0
+            def predict(self,image):
+                self.calls+=1
+                return dict(class_id=0,class_name='lion',confidence=90.,probabilities=[1.],status='classified',inference_ms=1.)
+        with tempfile.TemporaryDirectory() as tmp:
+            source=Path(tmp)/'source.mp4';target=Path(tmp)/'output.mp4'
+            writer=cv2.VideoWriter(str(source),cv2.VideoWriter_fourcc(*'mp4v'),10,(64,48))
+            for _ in range(3): writer.write(np.zeros((48,64,3),dtype=np.uint8))
+            writer.release()
+            predictor=FakePredictor(); records=[]
+            events=list(process_video(source,target,FilterConfig(),predictor,stride=1,
+                                      on_prediction=lambda index,t,branch,p:records.append((index,branch,p['class_name']))))
+            samples=[event for event in events if 'predictions' in event]
+            self.assertEqual([event['frame_index'] for event in samples],[0,1,2])
+            self.assertEqual(len(records),6)
+            self.assertEqual(predictor.calls,3)
+            self.assertEqual(samples[1]['predictions']['original']['class_name'],'lion')
+            self.assertTrue(samples[1]['predictions']['original']['image'].startswith('data:image/jpeg;base64,'))
+
 
 if __name__=='__main__': unittest.main()

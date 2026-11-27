@@ -19,6 +19,7 @@ import pandas as pd
 from PIL import Image, ImageOps, UnidentifiedImageError
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile, Query
 from fastapi.responses import FileResponse, StreamingResponse, Response
+from starlette.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from wildtrack.processing.filters import FilterConfig, apply_filters, has_geometric_changes
@@ -49,6 +50,8 @@ warmup_futures = {}
 warmup_lock = threading.Lock()
 live_sessions = {}
 live_sessions_lock = threading.Lock()
+video_sessions = {}
+video_sessions_lock = threading.Lock()
 server_instance = uuid.uuid4().hex
 
 
@@ -186,7 +189,7 @@ def status():
 def dev_version():
     if os.environ.get('WILDTRACK_DEV_RELOAD') != '1':
         return {'enabled':False}
-    assets = [ROOT/'web'/name for name in ('index.html','style.css','app.js','live.js','analytics.js','analytics.css')]
+    assets = [ROOT/'web'/name for name in ('index.html','style.css','app.js','live.js','video.js','video-layout.js','samples.js','samples.css','analytics.js','analytics.css','charts.js')]
     versions = [str(path.stat().st_mtime_ns) if path.exists() else 'missing' for path in assets]
     return {'enabled':True, 'version':':'.join([server_instance,*versions])}
 
@@ -332,9 +335,11 @@ async def image(file: UploadFile = File(...), config: str = Form('{}'), mode: st
                     predictions['processed'] = selected_model.predict(result)
     annotated = {key+'_annotated':encode_png(annotate_detections(original if key == 'original' else result, p))
                  for key,p in predictions.items() if 'detections' in p}
-    store=analysis_store();run_id=store.start(context,Path(file.filename or 'Ảnh').name,selected_scene_assets()['version'],asdict(filter_config),dict(width=original.shape[1],height=original.shape[0],mode=mode,filter_ms=elapsed))
-    for branch,prediction in predictions.items():store.record(run_id,0,branch,dict(prediction,class_names=selected_model.classes))
-    store.finish(run_id)
+    run_id=None
+    if predictions:
+        store=analysis_store();run_id=store.start(context,Path(file.filename or 'Ảnh').name,selected_scene_assets()['version'],asdict(filter_config),dict(width=original.shape[1],height=original.shape[0],mode=mode,filter_ms=elapsed))
+        for branch,prediction in predictions.items():store.record(run_id,0,branch,dict(prediction,class_names=selected_model.classes))
+        store.finish(run_id)
     return {**annotated, 'analysis_run_id':run_id,'original':encode_png(original), 'processed':encode_png(result), 'filter_ms':elapsed,
             'width':int(original.shape[1]), 'height':int(original.shape[0]), 'predictions':predictions,
             'classes':selected_model.classes if predictions else [], 'model':model if predictions else None}
@@ -407,7 +412,8 @@ def review_image(sha256: str):
             if hashlib.sha256(out.getvalue()).hexdigest()!=sha256:raise ValueError('Ảnh không khớp bản đã review')
             stage.mkdir(parents=True,exist_ok=True)
             tmp=stage/(uuid.uuid4().hex+'.tmp');tmp.write_bytes(out.getvalue());tmp.replace(path)
-        except (requests.RequestException,OSError,ValueError,Image.DecompressionBombError) as exc:
+        except (requests.RequestException,OSError,ValueError,Image.DecompressionBombError,UnidentifiedImageError) as exc:
+            if 'tmp' in locals():tmp.unlink(missing_ok=True)
             raise HTTPException(503,f'Không khôi phục được ảnh review: {exc}') from exc
     return FileResponse(path,media_type='image/jpeg')
 
@@ -458,11 +464,108 @@ def export_model_report():
     return Response(json.dumps(model_report(ROOT),ensure_ascii=False,indent=2),media_type='application/json',headers={'Content-Disposition':'attachment; filename="wildtrack-model-report.json"'})
 
 
+class VideoSessionStart(BaseModel):
+    filename: str = 'Video'
+    model: str = MODEL_ID
+
+
+@app.post('/api/video-session')
+def start_video_session(payload: VideoSessionStart):
+    predictor = _AsyncPredictor(_start_predictor_future(payload.model))
+    store = analysis_store()
+    run_id = store.start('video',Path(payload.filename).name,selected_scene_assets()['version'],{},dict(mode='playback_samples'))
+    ident = uuid.uuid4().hex
+    with video_sessions_lock:
+        video_sessions[ident] = dict(predictor=predictor,store=store,run_id=run_id,sequence=0,frames={},closed=False,lock=threading.Lock())
+    return {'id':ident,'analysis_run_id':run_id}
+
+
+def find_video_session(ident):
+    with video_sessions_lock:
+        session=video_sessions.get(ident)
+    if session is None:raise HTTPException(404,'Phiên video đã kết thúc')
+    return session
+
+
+@app.post('/api/video-session/{ident}/frame')
+async def analyze_video_frame(ident: str, file: UploadFile = File(...), position: float = Form(...), config: str = Form('{}')):
+    if not np.isfinite(position) or position < 0:raise HTTPException(400,'Thời điểm video không hợp lệ')
+    session=find_video_session(ident)
+    content=await file.read(25*1024*1024+1)
+    if len(content)>25*1024*1024:raise HTTPException(413,'Frame vượt giới hạn 25 MB')
+    cfg=settings(config)
+    try:
+        with Image.open(io.BytesIO(content)) as im:
+            im.load(); frame=np.asarray(ImageOps.exif_transpose(im).convert('RGB'))
+        processed=apply_filters(frame,cfg,fixed_canvas=True)
+    except (OSError, ValueError, Image.DecompressionBombError, UnidentifiedImageError) as exc:
+        raise HTTPException(400,f'Không đọc được frame: {exc}') from exc
+    def analyze():
+        predictor=session['predictor']
+        predictor.wait_ready()
+        with predictor_lock:
+            original=predictor.predict(frame)
+        with session['lock']:
+            if session['closed']:return None
+            seq=session['sequence'];session['sequence']+=1
+            session['store'].record(session['run_id'],seq,'original',dict(original,class_names=predictor.classes),position)
+            session['frames'][seq]=(content,position)
+            if len(session['frames'])>24:session['frames'].pop(next(iter(session['frames'])))
+        return dict(frame_seq=seq,video_time=position,frame_width=frame.shape[1],frame_height=frame.shape[0],
+                    original=original,classes=predictor.classes,
+                    original_image=encode_png(annotate_detections(frame,original)),
+                    original_raw=encode_png(frame),processed_image=encode_png(processed))
+    result=await run_in_threadpool(analyze)
+    if result is None:raise HTTPException(409,'Phiên video đã kết thúc')
+    return result
+
+
+@app.post('/api/video-session/{ident}/frame/{seq}/processed')
+async def classify_processed_video_frame(ident: str, seq: int, config: str = Form('{}'), file: UploadFile | None = File(None)):
+    session=find_video_session(ident);cfg=settings(config)
+    with session['lock']:
+        saved=session['frames'].get(seq)
+        if session['closed']:raise HTTPException(404,'Phiên video đã kết thúc')
+        if saved is None and file is not None:
+            with session['store'].connect() as db:
+                row=db.execute('SELECT position FROM observations WHERE run_id=? AND sample_key=? AND branch=?',(session['run_id'],str(seq),'original')).fetchone()
+            if row is not None:saved=(None,row['position'])
+        if saved is None:raise HTTPException(404,'Frame không còn trong phiên video')
+    content,position=saved
+    if content is None:
+        content=await file.read(25*1024*1024+1)
+        if len(content)>25*1024*1024:raise HTTPException(413,'Frame vượt giới hạn 25 MB')
+    def analyze():
+        with Image.open(io.BytesIO(content)) as im:
+            im.load();frame=np.asarray(ImageOps.exif_transpose(im).convert('RGB'))
+        filtered=apply_filters(frame,cfg,fixed_canvas=True)
+        predictor=session['predictor'];predictor.wait_ready()
+        with predictor_lock:prediction=predictor.predict(filtered)
+        with session['lock']:
+            if session['closed']:return None
+            session['store'].record(session['run_id'],seq,'processed',dict(prediction,class_names=predictor.classes,filter_config=asdict(cfg)),position,replace=True)
+        return dict(prediction=prediction,image=encode_png(annotate_detections(filtered,prediction)))
+    result=await run_in_threadpool(analyze)
+    if result is None:raise HTTPException(409,'Phiên video đã kết thúc')
+    return result
+
+
+@app.post('/api/video-session/{ident}/stop')
+def stop_video_session(ident: str):
+    session=find_video_session(ident)
+    with session['lock']:
+        if not session['closed']:
+            session['closed']=True
+            session['store'].finish(session['run_id'],'complete')
+    with video_sessions_lock:video_sessions.pop(ident,None)
+    return {'state':'complete'}
+
+
 @app.post('/api/video')
 async def start_video(file: UploadFile = File(...), config: str = Form('{}'), classify: bool = Form(False), stride: int = Form(15), window: int = Form(5), model: str = Form(MODEL_ID)):
     if not 1<=stride<=300 or not 1<=window<=60: raise HTTPException(400,'Thông số video không hợp lệ')
     cfg=settings(config)
-    predictor_model=get_predictor(model) if classify else None
+    predictor_model=_AsyncPredictor(_start_predictor_future(model)) if classify else None
     cache=ROOT/'data/video_jobs'; cache.mkdir(parents=True,exist_ok=True)
     ident=uuid.uuid4().hex; source=cache/(ident+'-input.mp4'); destination=cache/(ident+'-output.mp4')
     size=0
@@ -476,22 +579,34 @@ async def start_video(file: UploadFile = File(...), config: str = Form('{}'), cl
         source.unlink(missing_ok=True)
         raise
     store=analysis_store();run_id=store.start('video',Path(file.filename or 'Video').name,selected_scene_assets()['version'],asdict(cfg),dict(stride=stride,window=window,classify=classify))
-    job={'id':ident,'analysis_run_id':run_id,'state':'running','progress':None,'error':None,'cancel':threading.Event(),'source':source,'output':destination}
+    job={'id':ident,'analysis_run_id':run_id,'state':'running','progress':{'frames':0,'total':0,'phase':'loading_model' if classify else 'processing'},'error':None,'cancel':threading.Event(),'source':source,'output':destination}
     with jobs_lock: jobs[ident]=job
     def run():
         def save_frame(index,position,branch,prediction):store.record(run_id,index,branch,dict(prediction,class_names=predictor_model.classes),position)
-        iterator=process_video(source,destination,cfg,predictor_model,stride,window,on_prediction=save_frame)
+        iterator=None
         try:
+            if predictor_model:
+                predictor_model.wait_ready()
+            if job['cancel'].is_set():
+                job['state']='cancelled'
+                return
+            job['progress']={'frames':0,'total':0,'phase':'processing'}
+            iterator=process_video(source,destination,cfg,predictor_model,stride,window,on_prediction=save_frame,inference_lock=predictor_lock)
             for progress in iterator:
+                # Preserve the last classified frame while intervening frames are processed.
+                if 'predictions' not in progress and job['progress'] and 'predictions' in job['progress']:
+                    for field in ('predictions','frame_index','timestamp'):
+                        progress[field]=job['progress'][field]
                 job['progress']=progress
                 if progress['complete']: job['state']='complete'; break
                 if job['cancel'].is_set(): job['state']='cancelled'; break
         except Exception as exc:
             job['state']='error';job['error']=str(exc)
         finally:
-            iterator.close()
+            if iterator is not None:iterator.close()
             source.unlink(missing_ok=True)
-            store.finish(run_id,job['state'],job['progress'] if job['state']=='complete' else dict(error=job['error']))
+            summary={key:value for key,value in (job['progress'] or {}).items() if key != 'predictions'}
+            store.finish(run_id,job['state'],summary if job['state']=='complete' else dict(error=job['error']))
     threading.Thread(target=run,daemon=True).start()
     return {'id':ident,'analysis_run_id':run_id}
 

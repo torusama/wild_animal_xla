@@ -1,0 +1,239 @@
+{
+  "promotion_eligible": true,
+  "checks": {
+    "known_f1_preserved": true,
+    "detector_f1_preserved": true,
+    "unknown_validation": true,
+    "unknown_diagnostic": true,
+    "known_rejection_limited": true,
+    "external_giraffes": true,
+    "multi_animal_label_present": true,
+    "empty_scene_rejected": true,
+    "diverse_unknown_validation": true,
+    "fresh_known_accuracy_preserved": true,
+    "continuous_preview": true,
+    "real_inference": true,
+    "overlay_survives_inference_delay": true,
+    "no_errors": true,
+    "end_to_end_improved": true,
+    "new_empty_night_no_species": true,
+    "batched_predictions_equivalent": true,
+    "model_version": true,
+    "actual_http_prediction": true,
+    "summary_is_highest_confidence": true,
+    "annotated_image_returned": true,
+    "actual_live_http_frames": true,
+    "actual_live_inference": true,
+    "test_suite_passed": true
+  },
+  "artifacts": {
+    "checkpoint": "models/wildtrack-vision.pt",
+    "checkpoint_sha256": "f3150d54a4cb6f84d044756ce847866fb297e2d901044dcbc349f62d18027cf7",
+    "detector": "models/detection/MDV6-yolov10-e-1280.pt",
+    "detector_sha256": "4a3a3d380ce7e151b2a8b991ab5d86f329ccd7b0b33e5d3ba0593a1166d55109"
+  },
+  "crop_audit": {
+    "models": {
+      "baseline": {
+        "known_n": 329,
+        "known_accuracy": 0.9331306990881459,
+        "known_macro_f1": 0.93117440119408,
+        "known_rejected": 0.0,
+        "known_high_confidence_errors": 6,
+        "fresh_known": {
+          "n": 51,
+          "accuracy": 0.9215686274509803,
+          "macro_f1": 0.9224089635854341,
+          "class_coverage": 17,
+          "rejected": 0,
+          "high_confidence_errors": 0
+        },
+        "outside": {
+          "n": 15,
+          "rejected": 0,
+          "recall": 0.0
+        },
+        "background": {
+          "n": 41,
+          "rejected": 0,
+          "recall": 0.0
+        },
+        "diagnostic": {
+          "n": 24,
+          "rejected": 0,
+          "recall": 0.0,
+          "high_confidence_wrong": 4
+        },
+        "diverse_unknown": {
+          "n": 70,
+          "rejected": 0,
+          "recall": 0.0
+        },
+        "detector_crops": {
+          "n": 22,
+          "accuracy": 0.7727272727272727,
+          "macro_f1": 0.39629629629629626
+        }
+      },
+      "candidate": {
+        "known_n": 329,
+        "known_accuracy": 0.9665653495440729,
+        "known_macro_f1": 0.968181891021539,
+        "known_rejected": 0.0060790273556231,
+        "known_high_confidence_errors": 4,
+        "fresh_known": {
+          "n": 51,
+          "accuracy": 0.9411764705882353,
+          "macro_f1": 0.9126050420168068,
+          "class_coverage": 17,
+          "rejected": 2,
+          "high_confidence_errors": 3
+        },
+        "outside": {
+          "n": 15,
+          "rejected": 15,
+          "recall": 1.0
+        },
+        "background": {
+          "n": 41,
+          "rejected": 38,
+          "recall": 0.926829268292683
+        },
+        "diagnostic": {
+          "n": 24,
+          "rejected": 17,
+          "recall": 0.7083333333333334,
+          "high_confidence_wrong": 0
+        },
+        "diverse_unknown": {
+          "n": 70,
+          "rejected": 68,
+          "recall": 0.9714285714285714
+        },
+        "detector_crops": {
+          "n": 22,
+          "accuracy": 0.9545454545454546,
+          "macro_f1": 0.5846560846560847
+        }
+      }
+    },
+    "limits": "AI-reviewed pilot; known validation reused for selection. The 24 unknown diagnostic crops and external saved frames are development diagnostics repeatedly used for acceptance and subsequent design decisions, not an independent final test. Their source IDs are excluded from training.",
+    "checks": {
+      "known_f1_preserved": true,
+      "detector_f1_preserved": true,
+      "unknown_validation": true,
+      "unknown_diagnostic": true,
+      "known_rejection_limited": true,
+      "external_giraffes": true,
+      "multi_animal_label_present": true,
+      "empty_scene_rejected": true,
+      "diverse_unknown_validation": true,
+      "fresh_known_accuracy_preserved": true
+    },
+    "promotion_eligible": true
+  },
+  "end_to_end": {
+    "limits": "Same 72 reused validation scene sources. Incomplete source annotations permit target-box recall and target-species correctness only, not all-object precision or image-label accuracy. Baseline uses compact detector; candidate uses large detector. Misses count as end-to-end failures.",
+    "models": {
+      "baseline": {
+        "n": 72,
+        "target_detected": 24,
+        "target_classified_correct": 19,
+        "image_summary_matches_source_target": 50
+      },
+      "candidate": {
+        "n": 72,
+        "target_detected": 56,
+        "target_classified_correct": 54,
+        "image_summary_matches_source_target": 60
+      }
+    }
+  },
+  "live_preview": {
+    "source": "Simulated paced pan of saved giraffe frame; real ConvNeXt + MegaDetector inference; not new livestream accuracy evidence.",
+    "elapsed_seconds": 22.10900000000038,
+    "preview_frames": 225,
+    "preview_fps": 10.176851056130813,
+    "inferences": {
+      "1": "giraffe",
+      "64": "giraffe",
+      "114": "giraffe",
+      "162": "giraffe"
+    },
+    "polls_with_overlay_tracks": 48,
+    "errors": [],
+    "checks": {
+      "continuous_preview": true,
+      "real_inference": true,
+      "overlay_survives_inference_delay": true,
+      "no_errors": true
+    }
+  },
+  "runtime": {
+    "cases": 9,
+    "max_batch_probability_difference": 2.980232238769531e-07,
+    "median_total_ms": 3797.48010000003,
+    "highest_confidence_summary_verified": true,
+    "limits": "CPU timings include process warmup; continuous preview is checked separately. Saved night frames show no visible animal, not positive nighttime detection evidence."
+  },
+  "limits": "Measured improvement on reviewed pilot and development diagnostics; no expert-verified independent final benchmark. Detection remains weak on aquatic animals and snakes. Individual boxes can still be misclassified. CPU inference ~3.8s per scene; continuous preview is separate. Earlier baseline preserved.",
+  "http_smoke": {
+    "model": "animals18_detect",
+    "class_name": "lion",
+    "confidence": 98.59339904785156,
+    "elapsed_ms": 20001.617400001123
+  },
+  "actual_live_http": {
+    "url": "https://www.youtube.com/watch?v=hNexlUkTTuc",
+    "elapsed_seconds": 28.26599999999962,
+    "state": "live",
+    "preview": {
+      "frames": 353,
+      "bytes": 27488640
+    },
+    "inferences": {
+      "1": {
+        "class_name": "Ch\u01b0a ph\u00e1t hi\u1ec7n \u0111\u1ed9ng v\u1eadt",
+        "status": "no_detection",
+        "processing_ms": 4890.290999999706
+      },
+      "168": {
+        "class_name": "Ch\u01b0a ph\u00e1t hi\u1ec7n \u0111\u1ed9ng v\u1eadt",
+        "status": "no_detection",
+        "processing_ms": 3706.7174000003433
+      },
+      "287": {
+        "class_name": "Ch\u01b0a ph\u00e1t hi\u1ec7n \u0111\u1ed9ng v\u1eadt",
+        "status": "no_detection",
+        "processing_ms": 3504.1826000015135
+      },
+      "406": {
+        "class_name": "Ch\u01b0a ph\u00e1t hi\u1ec7n \u0111\u1ed9ng v\u1eadt",
+        "status": "no_detection",
+        "processing_ms": 3783.3611000005476
+      },
+      "544": {
+        "class_name": "Ch\u01b0a ph\u00e1t hi\u1ec7n \u0111\u1ed9ng v\u1eadt",
+        "status": "no_detection",
+        "processing_ms": 4038.174399998752
+      }
+    },
+    "errors": [],
+    "checks": {
+      "actual_live_http_frames": true,
+      "actual_live_inference": true,
+      "no_errors": true
+    }
+  },
+  "test_suite": {
+    "command": "python -m unittest discover -s tests",
+    "tests": 63,
+    "passed": true,
+    "js_checks": [
+      "node --check web/app.js",
+      "node --check web/live.js"
+    ]
+  },
+  "display_name": "WildTrack Vision",
+  "checkpoint_retention": "Only latest classifier and its detector remain, per user request; superseded/duplicate weights deleted. Numeric audit results retained."
+}

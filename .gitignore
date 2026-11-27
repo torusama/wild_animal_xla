@@ -1,18 +1,27 @@
-__pycache__/
-.ipynb_checkpoints/
+# Local environments, caches and secrets
 .venv/
-.env
-*.pt
-*.pth
-data/
-data/metadata/*
-data/staging/*
-data/processed/*
-models/*
-results/*
+venv/
 __pycache__/
+*.py[cod]
 *.egg-info/
-data/video_jobs/
-data/analytics/
-data/kaggle_presence_pilot_*/
+.ipynb_checkpoints/
+.pytest_cache/
+.env
+.env.*
+!.env.example
 *.tmp
+
+# Local datasets, analysis history and generated outputs
+/data/
+/results/
+
+# Only the current model and required metadata are tracked
+/models/*
+!/models/wildtrack-vision.pt
+!/models/scene_selection.json
+!/models/model_report.json
+!/models/acceptance.json
+!/models/detection/
+/models/detection/*
+!/models/detection/MDV6-yolov10-e-1280.pt
+!/models/detection/MDV6-yolov10-e-1280.json

@@ -1,10 +1,12 @@
 """Stream constant-FPS files; compare matching frames on one synchronized canvas."""
 from collections import defaultdict
+from contextlib import nullcontext
 from pathlib import Path
+import base64
 import math
 import cv2
 import numpy as np
-from .filters import apply_filters
+from .filters import FilterConfig, apply_filters, has_geometric_changes
 from wildtrack.classification.detection import annotate_detections
 
 
@@ -25,7 +27,7 @@ def aggregate_timeline(predictions, window_seconds=5):
     return result
 
 
-def process_video(source, destination, config, predictor=None, stride=15, window_seconds=5, *, on_prediction=None):
+def process_video(source, destination, config, predictor=None, stride=15, window_seconds=5, *, on_prediction=None, inference_lock=None):
     """Yield progress; closing the iterator cancels and releases the codecs.
 
     Export is RGB comparison converted to BGR for encoding. Audio is omitted.
@@ -62,9 +64,17 @@ def process_video(source, destination, config, predictor=None, stride=15, window
                 break
             original = cv2.cvtColor(frame[:height,:width],cv2.COLOR_BGR2RGB)
             processed = apply_filters(original,config,fixed_canvas=True)
-            if predictor is not None and index % stride == 0:
-                for branch, image in [('original',original),('processed',processed)]:
-                    p = predictor.predict(image)
+            sampled = predictor is not None and index % stride == 0
+            if sampled:
+                with inference_lock if inference_lock is not None else nullcontext():
+                    first = predictor.predict(original)
+                    if config == FilterConfig():
+                        second = first
+                    elif callable(getattr(predictor, 'predict_with_proposals', None)) and not has_geometric_changes(config):
+                        second = predictor.predict_with_proposals(processed, first.get('detections', []))
+                    else:
+                        second = predictor.predict(processed)
+                for branch, p in [('original',first),('processed',second)]:
                     if on_prediction:on_prediction(index,index/fps,branch,p)
                     last[branch] = p
                     key=(int((index/fps)/window_seconds),branch)
@@ -89,7 +99,21 @@ def process_video(source, destination, config, predictor=None, stride=15, window
                 panels.append(panel)
             writer.write(np.concatenate(panels,axis=1))
             index += 1
-            if index % 10 == 0:
+            if sampled:
+                previews = {}
+                for (branch, _), panel in zip([('original',original),('processed',processed)], panels):
+                    scale = min(1., 640 / panel.shape[1])
+                    thumb = cv2.resize(panel, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1 else panel
+                    ok, encoded = cv2.imencode('.jpg', thumb, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                    if not ok:
+                        raise RuntimeError('Cannot encode video frame preview')
+                    p = last[branch]
+                    previews[branch] = dict(image='data:image/jpeg;base64,'+base64.b64encode(encoded).decode('ascii'),
+                                            class_name=p['class_name'], confidence=p['confidence'],
+                                            status=p.get('status','classified'))
+                yield dict(frames=index,total=total,complete=False,frame_index=index-1,
+                           timestamp=(index-1)/fps, predictions=previews)
+            elif index % 10 == 0:
                 yield dict(frames=index,total=total,complete=False)
         if index == 0:
             raise ValueError('Video contains no decodable frames')

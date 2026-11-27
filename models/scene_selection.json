@@ -1,0 +1,12 @@
+{
+    "schema":  1,
+    "accepted":  true,
+    "version":  "convnext-open-calibrated-20261126",
+    "report":  "models/acceptance.json",
+    "checkpoint":  "models/wildtrack-vision.pt",
+    "checkpoint_sha256":  "f3150d54a4cb6f84d044756ce847866fb297e2d901044dcbc349f62d18027cf7",
+    "detector":  "models/detection/MDV6-yolov10-e-1280.pt",
+    "detector_sha256":  "4a3a3d380ce7e151b2a8b991ab5d86f329ccd7b0b33e5d3ba0593a1166d55109",
+    "name":  "WildTrack Vision",
+    "model_id":  "wildtrack"
+}

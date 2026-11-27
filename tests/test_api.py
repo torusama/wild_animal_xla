@@ -1,8 +1,11 @@
 import base64
+import hashlib
 import io
+import os
 import tempfile
 import time
 import unittest
+from concurrent.futures import Future
 from pathlib import Path
 from unittest.mock import patch
 
@@ -38,6 +41,8 @@ class ApiTests(unittest.TestCase):
         processed=Image.open(io.BytesIO(base64.b64decode(result['processed'].split(',')[1])))
         self.assertEqual(processed.getpixel((0,0)),(70,50,30))
         self.assertEqual(result['predictions'],{})
+        self.assertIsNone(result['analysis_run_id'])
+        self.assertEqual(self.client.get('/api/analytics?kind=image').json()['totals']['runs'],0)
         self.assertEqual(self.client.post('/api/image',files=files,data={'mode':'combined'}).status_code,409)
         self.assertEqual(self.client.post('/api/image',files=files,data={'config':'{"median":2}'}).status_code,400)
 
@@ -108,6 +113,31 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(saved.decision.tolist(),['reject','accept'])
         self.assertEqual(saved.review_note.tolist(),['blur','old'])
 
+    def test_review_restores_only_matching_source_and_uses_cache(self):
+        raw=io.BytesIO();Image.new('RGB',(640,400),(24,70,38)).save(raw,format='JPEG')
+        raw=raw.getvalue()
+        image=Image.open(io.BytesIO(raw)).convert('RGB');image.thumbnail((512,512),Image.Resampling.LANCZOS)
+        output=io.BytesIO();image.save(output,format='JPEG',quality=90);expected=output.getvalue()
+        sha=hashlib.sha256(expected).hexdigest()
+        row=dict(id='source',sha256=sha,raw_sha256=hashlib.sha256(raw).hexdigest(),file_name='cam/frame.jpg',local_name='cached.jpg',class_slug='lion',split='test',decision='',review_note='')
+        pd.DataFrame([row]).to_csv(self.root/'data/manifests/review.csv',index=False)
+        class Response:
+            def __enter__(self):return self
+            def __exit__(self,*args):pass
+            def raise_for_status(self):pass
+            def iter_content(self,size):yield raw
+        with patch('requests.get',return_value=Response()) as fetch:
+            result=self.client.get('/api/review/image/'+sha)
+            self.assertEqual(result.status_code,200);self.assertEqual(result.content,expected)
+            self.assertEqual(self.client.get('/api/review/image/'+sha).content,expected)
+            self.assertEqual(fetch.call_count,1)
+        (self.root/'data/staging/cached.jpg').unlink()
+        row['raw_sha256']='a'*64
+        pd.DataFrame([row]).to_csv(self.root/'data/manifests/review.csv',index=False)
+        with patch('requests.get',return_value=Response()):
+            self.assertEqual(self.client.get('/api/review/image/'+sha).status_code,503)
+        self.assertFalse((self.root/'data/staging/cached.jpg').exists())
+
     def test_fixed_review_sample_filters_by_id_and_current_hash(self):
         rows=[dict(id='first',sha256='a'*64,class_slug='lion',split='test',decision='',review_note='',local_name='a.jpg'),dict(id='second',sha256='b'*64,class_slug='lion',split='test',decision='accept',review_note='old',local_name='b.jpg')]
         pd.DataFrame(rows).to_csv(self.root/'data/manifests/review.csv',index=False)
@@ -150,6 +180,8 @@ class ApiTests(unittest.TestCase):
             css=web/'style.css';css.write_text('initial',encoding='utf-8')
             first=self.client.get('/api/dev-version').json()
             css.write_text('updated',encoding='utf-8')
+            updated=css.stat().st_mtime_ns+2_000_000_000
+            os.utime(css,ns=(updated,updated))
             second=self.client.get('/api/dev-version').json()
             self.assertTrue(first['enabled'])
             self.assertNotEqual(first['version'],second['version'])
@@ -173,6 +205,70 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(status['state'],'complete',status)
         self.assertEqual(status['progress']['frames'],12)
         self.assertEqual(self.client.get('/api/video/'+ident+'/download').status_code,200)
+
+    def test_classified_video_returns_job_before_model_ready_and_reports_each_frame(self):
+        class FakePredictor:
+            classes=['lion']
+            def predict(self,image):
+                return dict(class_id=0,class_name='lion',confidence=90.,probabilities=[1.],status='classified',inference_ms=1.)
+        source=self.root/'classified.mp4'
+        writer=cv2.VideoWriter(str(source),cv2.VideoWriter_fourcc(*'mp4v'),10,(64,48))
+        for _ in range(3):writer.write(np.zeros((48,64,3),dtype=np.uint8))
+        writer.release()
+        future=Future()
+        with patch.object(api,'_start_predictor_future',return_value=future):
+            with source.open('rb') as f:
+                response=self.client.post('/api/video',files={'file':('sample.mp4',f,'video/mp4')},data={'classify':'true','stride':'1'})
+            self.assertEqual(response.status_code,200)
+            ident=response.json()['id'];run_id=response.json()['analysis_run_id']
+            self.assertEqual(self.client.get('/api/video/'+ident).json()['progress']['phase'],'loading_model')
+            future.set_result(FakePredictor())
+            for _ in range(100):
+                status=self.client.get('/api/video/'+ident).json()
+                if status['state']!='running':break
+                time.sleep(.05)
+            self.assertEqual(status['state'],'complete',status)
+            self.assertEqual(status['progress']['frame_index'],2)
+            self.assertEqual(status['progress']['predictions']['original']['class_name'],'lion')
+            self.assertEqual(self.client.get('/api/analytics',params={'kind':'video','run_id':run_id}).json()['totals']['samples'],3)
+
+    def test_video_playback_session_records_positions_and_closes(self):
+        class FakePredictor:
+            classes=['lion']
+            def __init__(self):self.calls=0
+            def predict(self,image):
+                self.calls+=1
+                return dict(class_id=0,class_name='lion',confidence=90.,probabilities=[1.],status='classified',inference_ms=1.,detections=[])
+        predictor=FakePredictor();future=Future();future.set_result(predictor)
+        image=io.BytesIO();Image.new('RGB',(32,24),(50,30,10)).save(image,format='JPEG')
+        with patch.object(api,'_start_predictor_future',return_value=future):
+            started=self.client.post('/api/video-session',json={'filename':'lion.mp4','model':'wildtrack'}).json()
+            ident=started['id'];run_id=started['analysis_run_id']
+            for position in (0.2,1.5):
+                response=self.client.post(f'/api/video-session/{ident}/frame',files={'file':('frame.jpg',image.getvalue(),'image/jpeg')},data={'position':str(position)})
+                self.assertEqual(response.status_code,200,response.text)
+                self.assertEqual(response.json()['original']['class_name'],'lion')
+                self.assertEqual(response.json()['video_time'],position)
+            result=self.client.get('/api/analytics',params={'kind':'video','run_id':run_id}).json()
+            self.assertEqual(result['totals']['samples'],2)
+            self.assertEqual([row['position'] for row in result['series']],[0.2,1.5])
+            self.assertEqual(predictor.calls,2)
+            self.assertEqual(self.client.get('/api/analytics',params={'kind':'video','branch':'processed','run_id':run_id}).json()['totals']['samples'],0)
+            response=self.client.post(f'/api/video-session/{ident}/frame/0/processed',data={'config':'{"brightness":20}'})
+            self.assertEqual(response.status_code,200,response.text)
+            self.assertEqual(response.json()['prediction']['class_name'],'lion')
+            self.assertEqual(predictor.calls,3)
+            response=self.client.post(f'/api/video-session/{ident}/frame/0/processed',data={'config':'{"brightness":30}'})
+            self.assertEqual(response.status_code,200)
+            processed=self.client.get('/api/analytics/export',params={'kind':'video','branch':'processed','run_id':run_id}).json()['observations']
+            self.assertEqual(len(processed),1)
+            self.assertEqual(processed[0]['payload']['filter_config']['brightness'],30)
+            # A selected frame remains usable after it leaves the recent-frame cache.
+            api.video_sessions[ident]['frames'].clear()
+            response=self.client.post(f'/api/video-session/{ident}/frame/0/processed',files={'file':('frame.jpg',image.getvalue(),'image/jpeg')},data={'config':'{}'})
+            self.assertEqual(response.status_code,200,response.text)
+            self.assertEqual(self.client.post(f'/api/video-session/{ident}/stop').status_code,200)
+            self.assertEqual(self.client.post(f'/api/video-session/{ident}/frame',files={'file':('frame.jpg',image.getvalue(),'image/jpeg')},data={'position':'2'}).status_code,404)
 
 
 if __name__=='__main__': unittest.main()

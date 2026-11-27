@@ -204,6 +204,7 @@ function stopLive(){
 $('#live-stop').addEventListener('click',stopLive);
 $('#live-start').addEventListener('click',async()=>{
   const url=$('#live-url').value.trim();if(!url){toast('Nhập đường dẫn stream trước.',true);return}
+  window.WildTrackAnalytics?.clearCurrent('live');
   const generation=++liveGeneration;
   livePollFailures=0;
   const initialConfig=JSON.stringify($('#live-filter-mode').checked?configs.live:defaults);

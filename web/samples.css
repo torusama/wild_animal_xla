@@ -1,0 +1,25 @@
+.sample-panel{padding:18px 20px;min-width:0;overflow:hidden}
+.sample-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.sample-heading .section-sub{line-height:1.45}
+.sample-count{color:#869b8d;font-size:11px;white-space:nowrap}
+.sample-heading-actions{display:flex;align-items:center;gap:6px}
+.sample-scroll{width:29px;height:29px;border:1px solid #dce9df;border-radius:8px;background:#fff;color:#47745a;font-size:15px;line-height:1}
+.sample-scroll:hover{background:#eef7f0;border-color:#a4c9af}
+.sample-scroll:focus-visible{outline:2px solid #438765;outline-offset:2px}
+.sample-list{display:flex;gap:12px;overflow-x:auto;padding:0 1px 8px;scrollbar-width:thin;scrollbar-color:#c5d9cd transparent;scroll-snap-type:x proximity}
+.sample-card{flex:0 0 150px;min-width:0;border:1px solid #e5eee7;border-radius:11px;overflow:hidden;background:#fafcf9;scroll-snap-align:start;transition:border-color .2s,box-shadow .2s,transform .2s}
+.sample-card:hover,.sample-card:focus-within{border-color:#9dc4aa;box-shadow:0 5px 16px #31594014;transform:translateY(-2px)}
+.sample-button{display:block;width:100%;padding:0;border:0;text-align:left;background:transparent;color:inherit}
+.sample-button:focus-visible{outline:2px solid #438765;outline-offset:-3px}
+.sample-image-wrap{position:relative;aspect-ratio:1.55;overflow:hidden;background:#e8efe9}
+.sample-image-wrap img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s}
+.sample-card:hover img{transform:scale(1.04)}
+.sample-kind{position:absolute;left:8px;top:8px;padding:4px 7px;border-radius:6px;background:#163e2fdc;color:white;font-size:10px;font-weight:700}
+.sample-copy{padding:9px 10px 5px;min-width:0}
+.sample-copy strong{display:block;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sample-copy span{display:block;color:#849589;font-size:11px;margin-top:3px;min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sample-credit{display:block;padding:0 10px 9px;color:#718c79;font-size:10px;text-decoration:none;width:max-content;max-width:100%}
+.sample-credit:hover{text-decoration:underline}
+.sample-live .sample-card{flex-basis:185px}.sample-live .sample-image-wrap{aspect-ratio:2.1}
+.sample-empty{font-size:12px;color:#8b9a90;padding:7px 0}
+@media(max-width:480px){.sample-panel{padding:16px}.sample-card{flex-basis:135px}.sample-live .sample-card{flex-basis:165px}.sample-count{display:none}}

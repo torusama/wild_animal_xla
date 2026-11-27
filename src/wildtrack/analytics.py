@@ -64,14 +64,14 @@ class AnalysisStore:
             merged=json.loads(row['metadata']);merged.update(metadata or {})
             db.execute('UPDATE runs SET state=?,finished_at=?,metadata=? WHERE id=?',(state,utcnow(),json.dumps(merged),ident))
 
-    def record(self,ident,key,branch,prediction,position=None):
+    def record(self,ident,key,branch,prediction,position=None,*,replace=False):
         status=prediction.get('status','uncertain' if prediction.get('is_unknown') else 'classified')
         label=prediction.get('class_name','Unknown')
         if status!='classified':label='Unknown' if status!='no_detection' else 'No detection'
         confidence=float(prediction.get('confidence',0));latency=float(prediction.get('inference_ms',0))
         if not math.isfinite(confidence) or not math.isfinite(latency):raise ValueError('Non-finite prediction metric')
         with self.connect() as db:
-            db.execute('INSERT OR IGNORE INTO observations VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            db.execute(('INSERT OR REPLACE' if replace else 'INSERT OR IGNORE')+' INTO observations VALUES (?,?,?,?,?,?,?,?,?,?,?)',
                        (ident,str(key),branch,utcnow(),position,label,status,confidence,latency,len(prediction.get('detections',[])),json.dumps(prediction,ensure_ascii=False,allow_nan=False)))
 
     def read(self,kind='all',branch='original',days=0,run_id=None):

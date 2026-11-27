@@ -15,13 +15,11 @@ __pycache__/
 /data/
 /results/
 
-# Only the current model and required metadata are tracked
+# Model weights stay local. Small metadata files remain available for the report
 /models/*
-!/models/wildtrack-vision.pt
 !/models/scene_selection.json
 !/models/model_report.json
 !/models/acceptance.json
 !/models/detection/
 /models/detection/*
-!/models/detection/MDV6-yolov10-e-1280.pt
 !/models/detection/MDV6-yolov10-e-1280.json

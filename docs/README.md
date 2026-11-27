@@ -7,7 +7,7 @@ WildTrack có **một web chính**. `run.ps1 app` khởi chạy Uvicorn với Fa
 Web chính có bốn khu vực:
 
 - **Image Lab** — tải ảnh, chỉnh filter, xem ảnh trước/sau và yêu cầu phân loại.
-- **Video Lab** — xử lý MP4, xem tiến trình và tải video kết quả.
+- **Video Lab** — xem MP4, lấy mẫu mỗi giây và phân loại frame.
 - **Live Stream** — kết nối nguồn công khai, xem frame và kết quả phân loại được lấy mẫu.
 - **Analytics** — xem lịch sử hoạt động và báo cáo model.
 
@@ -93,7 +93,7 @@ Sau các lần phân loại, API ghi metadata phiên và quan sát vào `data/an
 
 - Checkpoint classifier và MegaDetector được nạp từ `models/`; thiếu weights thì web vẫn có thể mở nhưng không chạy inference.
 - SQLite và file tạm được lưu cục bộ trong `data/`.
-- Model chính và detector được lưu bằng Git LFS; chạy `git lfs pull` sau khi clone. Dữ liệu đầu vào và kết quả sinh ra được giữ cục bộ, không đưa lên Git.
+- Weights của model chính và detector được giữ trên máy, không đưa vào phiên bản repo hiện tại. Dữ liệu đầu vào và kết quả sinh ra cũng được giữ cục bộ.
 
 ## Chạy web
 

@@ -1,126 +1,149 @@
 # WildTrack AI
 
-Ứng dụng phân loại động vật hoang dã trên ảnh, video và luồng trực tiếp. Dự án được thực hiện cho Lab 03 — Xử lý ảnh và video số, HCMUS.
+WildTrack AI là ứng dụng web xử lý ảnh và video, kết hợp phân loại động vật hoang dã. Dự án được thực hiện cho Lab 03 môn Xử lý ảnh và video số tại HCMUS.
 
-Ứng dụng có một web chính, chạy bằng FastAPI với giao diện HTML/CSS/JavaScript: Image Lab, Video Lab, Live Stream và Analytics. `run.ps1 app` chỉ khởi chạy web này. Repo còn sót mã Streamlit thử nghiệm tại `app/main.py`; đây không phải giao diện thứ hai của sản phẩm. Video xuất không có âm thanh; live stream lấy mẫu frame theo tốc độ xử lý, không phân loại mọi frame.
+Ứng dụng gồm Image Lab, Video Lab, Live Stream và Analytics. Giao diện được xây dựng bằng HTML, CSS và JavaScript. Backend sử dụng FastAPI, OpenCV và PyTorch.
 
-## Yêu cầu
+## Chức năng
 
-- Windows và PowerShell.
-- Python 3 cùng `venv`.
-- Để chạy phân loại: PyTorch/torchvision, Ultralytics và các weights tương ứng.
+### Image Lab
 
-Dữ liệu và kết quả chạy không được lưu trong Git. Hai weights cần để chạy ứng dụng được lưu bằng Git LFS; sau khi clone, chạy `git lfs pull` để tải đủ model:
+- Tải ảnh JPG hoặc PNG và chọn ảnh mẫu có sẵn.
+- Điều chỉnh độ sáng, độ tương phản, độ bão hòa, phép biến đổi hình học và bộ lọc làm mịn.
+- Chọn chỉ xử lý ảnh, phân loại ảnh gốc hoặc phân loại ảnh gốc cùng ảnh sau xử lý.
+- Xem nhãn, độ tin cậy, xác suất các lớp và bounding box của vùng động vật.
+- Tải ảnh và kết quả phân loại.
 
-- Classifier chính: `models/wildtrack-vision.pt`
-- MegaDetector: `models/detection/MDV6-yolov10-e-1280.pt`
-- Báo cáo model dùng trong Analytics: `models/model_report.json`
+### Video Lab
 
-Thiếu classifier hoặc detector thì giao diện vẫn có thể mở, nhưng các chức năng inference sẽ không sẵn sàng. Chọn lệnh cài PyTorch phù hợp với CPU/GPU trên máy trước khi cài dependencies huấn luyện nếu cần CUDA.
+- Tải video MP4 hoặc chọn video mẫu. Video phát liên tục trong trình duyệt.
+- Lấy một frame tại mỗi mốc giây đã phát và đưa vào hàng chờ phân loại. Frame mới xuất hiện trước khi model xử lý xong.
+- Xem tối đa 12 frame gần nhất, chọn frame để xem chi tiết và tải ảnh.
+- Xem trước filter và bấm **Phân loại frame đã chỉnh** khi muốn phân loại lại ảnh sau filter.
+- Quá trình phân loại có thể tiếp tục sau khi video phát xong. Nếu model xử lý chậm, nhãn và video có độ trễ khác nhau. Bounding box trên video chỉ hiện khi kết quả còn gần thời điểm phát.
 
-## Cài đặt và chạy ứng dụng
+### Live Stream
 
-Chạy tại thư mục gốc `wild_animal_xla`:
+- Nhập URL YouTube công khai, HTTP, HTTPS hoặc RTSP, hoặc chọn một livestream gợi ý.
+- Xem luồng nguồn và các frame được phân loại theo khả năng xử lý của máy.
+- Chọn frame để xem, chỉnh filter, phân loại lại và tải snapshot.
+- Trạng thái phát, quyền nhúng, codec và khả năng truy cập phụ thuộc vào nguồn livestream và mạng.
+
+### Analytics
+
+- Xem biểu đồ và bảng dữ liệu thực được backend ghi từ các lần phân loại ảnh, video và livestream.
+- Lọc theo chức năng, thời gian, nhánh xử lý và lần chạy.
+- Tải biểu đồ PNG hoặc SVG và xuất dữ liệu CSV hoặc JSON.
+- Xem báo cáo đánh giá của model hiện tại từ `models/model_report.json`.
+
+Confidence là độ tin cậy dự đoán của model, không phải accuracy. Lịch sử sử dụng không có nhãn thật mặc định nên không thể dùng trực tiếp để tính độ chính xác.
+
+## Model và phương pháp
+
+Ứng dụng dùng **WildTrack Vision**, kết hợp hai thành phần.
+
+1. **MegaDetector v6 YOLOv10 Extra** tìm các vùng có khả năng chứa động vật.
+2. **ConvNeXt Tiny** phân loại từng vùng được tìm thấy. Model có 18 lớp động vật và nhãn từ chối `Unknown`.
+
+Với ảnh có nhiều động vật, app chọn vùng đã được phân loại có độ tin cậy cao nhất làm nhãn chính của ảnh. Nếu detector không tìm thấy vùng phù hợp hoặc model không đủ tự tin, kết quả có thể là không phát hiện hoặc `Unknown`.
+
+Các lớp mục tiêu gồm `antelope`, `camel`, `cheetah`, `crocodile`, `deer`, `dolphin`, `elephant`, `giraffe`, `leopard`, `lion`, `lizard`, `monkey`, `penguin`, `rabbit`, `snake`, `squirrel`, `tiger` và `whale`.
+
+Classifier hiện tại sử dụng backbone ConvNeXt Tiny khởi tạo từ ImageNet và giữ cố định khi học đầu phân lớp 19 đầu ra. Logit `Unknown` được hiệu chỉnh trên validation. Ảnh crop được đưa về kích thước 224 × 224 bằng letterbox và chuẩn hóa theo ImageNet.
+
+Báo cáo lưu accuracy khoảng 96,7% và macro F1 khoảng 0,968 trên 329 crop validation. Tập này đã được dùng để lựa chọn và hiệu chỉnh model nên không phải bộ test độc lập. Kết quả trên livestream, động vật ở xa, loài ngoài tập lớp hoặc cảnh phức tạp có thể khác đáng kể.
+
+## Cài đặt
+
+Hướng dẫn dưới đây dành cho Windows và PowerShell. Cần Python, kết nối mạng để cài thư viện và Node.js khi một số nguồn YouTube yêu cầu `yt-dlp` xử lý JavaScript.
+
+Tại thư mục gốc của dự án, tạo môi trường và cài thư viện.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
-powershell -ExecutionPolicy Bypass -File .\run.ps1 setup
+.\run.ps1 setup
 ```
 
-`setup` cài dependencies của ứng dụng, gồm PyTorch, torchvision và Ultralytics. Để cài thêm thư viện huấn luyện:
+`requirements-app.txt` bao gồm FastAPI, Uvicorn, OpenCV, PyTorch, torchvision, Ultralytics và các thư viện dữ liệu. Nếu dùng GPU, cài phiên bản PyTorch phù hợp với môi trường CUDA của máy.
+
+## Chuẩn bị model
+
+Các file weights không được đưa vào phiên bản repo hiện tại. Để chạy phân loại trên một máy mới, đặt đúng hai file sau vào thư mục dự án.
+
+```text
+models/
+├── wildtrack-vision.pt
+└── detection/
+    └── MDV6-yolov10-e-1280.pt
+```
+
+`wildtrack-vision.pt` là checkpoint WildTrack Vision đã huấn luyện của dự án. Lấy file này từ bản lưu riêng của nhóm. File detector là MegaDetector v6 và thông tin nguồn nằm trong `models/detection/MDV6-yolov10-e-1280.json`.
+
+`models/scene_selection.json` chứa đường dẫn và SHA256 của hai weights được chấp nhận. `models/acceptance.json` chứa kết quả kiểm tra lựa chọn model. App kiểm tra tính toàn vẹn khi nạp model. Thiếu weights thì web vẫn có thể mở và xử lý filter nhưng không thể phân loại.
+
+## Chạy ứng dụng
+
+Trong PowerShell tại thư mục dự án, chạy.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-train.txt
-.\.venv\Scripts\python.exe -m pip install -r requirements-detection.txt
+.\run.ps1
 ```
 
-Khởi động server phát triển:
+Mở `http://127.0.0.1:8502`. Bấm `Ctrl + C` trong cửa sổ server để dừng.
+
+Nếu cổng 8502 đang được ứng dụng khác sử dụng, có thể chạy trên cổng khác.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\run.ps1 app
+.\run.ps1 app --port 8503
 ```
 
-Mở <http://127.0.0.1:8502>. Server tự reload khi mã Python trong `src` thay đổi; trình duyệt tự tải lại khi giao diện trong `web` thay đổi. Reload sẽ dừng phiên video/live đang chạy.
+Khi đó mở `http://127.0.0.1:8503`. Ở chế độ phát triển, server tự tải lại khi mã Python thay đổi và trình duyệt tải lại khi các file giao diện được cập nhật. Phiên video hoặc livestream đang chạy có thể bị dừng khi reload.
 
-## Các lệnh `run.ps1`
+## Dữ liệu và file mẫu
 
-| Lệnh | Tác dụng |
-| --- | --- |
-| `setup` | Cài dependencies cơ bản từ `requirements-app.txt`. |
-| `app` | Chạy ứng dụng FastAPI trên `127.0.0.1:8502`. Có thể truyền thêm tùy chọn Uvicorn, ví dụ `app --port 8503`. |
-| `plan` | Tạo kế hoạch tải ảnh sau khi đã chuẩn bị metadata/index. |
-| `download` | Tải ảnh theo kế hoạch; tải có giới hạn và có thể tiếp tục sau gián đoạn. |
-| `review` | Tạo/cập nhật dữ liệu review để người dùng kiểm tra ảnh trong app. |
-| `finalize` | Kiểm tra dữ liệu đã review và tạo dataset cuối; dừng nếu thiếu quota hoặc vi phạm điều kiện. |
-| `train` | Huấn luyện classifier từ dataset đã finalize; chọn checkpoint theo validation macro-F1. |
-| `evaluate` | Đánh giá `models/best.pt` trên test split đã khóa. |
-| `test` | Chạy unit tests bằng `unittest`. |
+- `web/samples/` chứa ảnh, video mẫu và manifest ghi nguồn, tác giả cùng giấy phép. Các mẫu này được dùng trực tiếp trong giao diện.
+- `data/analytics/wildtrack.sqlite3` lưu lịch sử phân tích trên máy.
+- `data/` và `results/` được Git bỏ qua. Chúng có thể chứa dữ liệu huấn luyện, file tạm và kết quả thử nghiệm cục bộ.
+- Model weights được giữ trên máy và không nằm trong phiên bản repo hiện tại.
 
-Dataset pipeline là tùy chọn, riêng với model đang dùng trong ứng dụng và cần metadata/index từ notebook. Trên checkout hiện tại chưa có `configs/classes.json`, `data/manifests/final_manifest.csv` hoặc `results/dataset/final_summary.json`, nên chưa thể train/evaluate dataset mới. Không cần pipeline này nếu chỉ chạy app với weights đã có.
+## Cấu trúc dự án
 
-Ví dụ quy trình chuẩn bị/review dữ liệu:
+```text
+wild_animal_xla/
+├── src/wildtrack/
+│   ├── api.py                 API và phục vụ giao diện
+│   ├── analytics.py           Lưu và tổng hợp kết quả
+│   ├── classification/        Model, detector và lựa chọn checkpoint
+│   ├── processing/            Filter, video và livestream
+│   └── dataset.py             Công cụ chuẩn bị dữ liệu
+├── web/                       Giao diện, biểu đồ và file mẫu
+├── models/                    Cấu hình model, báo cáo và weights cục bộ
+├── configs/                   Cấu hình dữ liệu
+├── kaggle_job/                Các script thử nghiệm và huấn luyện Kaggle
+├── notebooks/                 Notebook chuẩn bị dữ liệu
+├── tests/                     Kiểm thử
+├── tools/                     Công cụ chuẩn bị ảnh và video mẫu
+├── run.ps1                    Lệnh cài đặt, chạy và kiểm thử
+└── requirements-app.txt       Thư viện chạy ứng dụng
+```
+
+Thư mục `app/` chứa giao diện Streamlit thử nghiệm cũ. Giao diện chính hiện tại được phục vụ từ `web/` qua FastAPI.
+
+## Kiểm thử
+
+Chạy bộ kiểm thử Python.
 
 ```powershell
-# Tạo virtual environment và cài dependencies như phần trên.
-# Mở notebooks/prepare_dataset.ipynb, chạy các bước tạo metadata/index và audit.
-powershell -ExecutionPolicy Bypass -File .\run.ps1 plan
-
-# Tùy chọn: giới hạn số ảnh trong lần tải này; workers nhận giá trị 1–8.
-powershell -ExecutionPolicy Bypass -File .\run.ps1 download --limit 100 --workers 8
-powershell -ExecutionPolicy Bypass -File .\run.ps1 review
+.\run.ps1 test
 ```
 
-`run.ps1 review` tạo/cập nhật danh sách `review.csv`; bước này cần quyết định nhận/loại ảnh trước khi finalize. Giao diện review trong `app/main.py` là mã Streamlit thử nghiệm còn sót, không thuộc web chính. Nếu không tiếp tục pipeline dataset cũ thì bỏ qua các lệnh chuẩn bị dữ liệu.
-
-Sau khi review đủ dữ liệu, chạy:
+Bài kiểm tra trình duyệt `tests/browser_video_sampling.py` cần Playwright, Chrome và server đang chạy tại cổng 8502. Bài này kiểm tra lấy frame mỗi giây khi giả lập model xử lý chậm.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\run.ps1 finalize
+.\.venv\Scripts\python.exe tests/browser_video_sampling.py
 ```
 
-Chỉ train sau khi review và finalize thành công:
+## Chuẩn bị dữ liệu và huấn luyện
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\run.ps1 train --batch-size 64 --epochs 30 --patience 5
-powershell -ExecutionPolicy Bypass -File .\run.ps1 evaluate
-powershell -ExecutionPolicy Bypass -File .\run.ps1 test
-```
-
-`train` cũng nhận `--balanced-sampling`; giới hạn huấn luyện là tối đa 30 epochs. `evaluate` chỉ chạy một lần và không ghi đè kết quả test đã có. Nếu `models/best.pt` đã tồn tại, lệnh train sẽ dừng để bảo toàn checkpoint cũ.
-
-Các stage dataset nhận `--root`; riêng `download` hỗ trợ thêm `--limit` và `--workers`. Lệnh train/evaluate cũng nhận `--root`. Dùng `-h` sau lệnh để xem tùy chọn, ví dụ:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\run.ps1 download -h
-powershell -ExecutionPolicy Bypass -File .\run.ps1 train -h
-```
-
-## Kiểm tra và thử nghiệm bổ sung
-
-Kiểm tra ảnh đã tải trước khi review:
-
-```powershell
-$env:PYTHONPATH = 'src'
-.\.venv\Scripts\python.exe -m wildtrack.preprocess_audit
-```
-
-Thử nghiệm filter trên cấu hình đã chọn trước:
-
-```powershell
-$env:PYTHONPATH = 'src'
-.\.venv\Scripts\python.exe -m wildtrack.evaluation.filter_study --config <duong-dan-file-json> --split val
-```
-
-Chỉ dùng `--split test` sau khi đã khóa cấu hình; không dùng test để chọn tham số.
-
-## Model, dữ liệu và kết quả
-
-- Checkpoint ứng dụng và detector được quản lý riêng, không commit vào Git. Đặt chúng vào đúng đường dẫn ở phần Yêu cầu.
-- Quy trình dataset dùng metadata và ảnh đã tải/review tại `data/`; cần chuẩn bị index từ notebook trước khi chạy các stage dataset.
-- `train` lưu checkpoint thử nghiệm riêng tại `models/best.pt`; checkpoint này không tự thay thế classifier ứng dụng `models/wildtrack-vision.pt`. Metrics và log lưu trong `results/`. Các thư mục này bị ignore để tránh đưa weights, ảnh hoặc dữ liệu cá nhân lên Git.
-- Các chỉ số trong tài liệu Analytics là kết quả validation/kiểm toán đã nêu rõ giới hạn; không xem là test độc lập nếu chưa có báo cáo test tương ứng.
-
-## Tài liệu dự án
-
-Các tài liệu hướng dẫn, báo cáo, audit và ghi chú thử nghiệm trước đây đã được gộp tại [`docs/README.md`](docs/README.md). Trong đó có tài liệu Analytics, review dữ liệu, nguồn dataset, huấn luyện Kaggle, báo cáo pilot và các kiểm tra validation. Một số nội dung là ghi nhận lịch sử; luôn xem ngày và phần giới hạn trước khi trích dẫn.
+`run.ps1` còn hỗ trợ các tác vụ `plan`, `download`, `review`, `finalize`, `train` và `evaluate` cho pipeline dữ liệu. Các tác vụ này cần metadata và dữ liệu cục bộ tương ứng, không được cung cấp sẵn trong Git. Các script trong `kaggle_job/` bao gồm nhiều thử nghiệm khác nhau và không tự thay thế model hiện tại của ứng dụng.

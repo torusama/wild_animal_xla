@@ -41,6 +41,10 @@ async def lifespan(app):
         await run_in_threadpool(ensure_models, ROOT)
     if (ROOT/'configs/sample_download.json').is_file():
         await run_in_threadpool(ensure_samples, ROOT)
+    if os.environ.get('WILDTRACK_PRELOAD_MODEL') == '1':
+        print('[WildTrack] Loading ConvNeXt classifier and MegaDetector (YOLO)...', flush=True)
+        await run_in_threadpool(get_predictor)
+        print('[WildTrack] ConvNeXt and MegaDetector loaded successfully.', flush=True)
     analysis_store().recover_interrupted()
     yield
     for session in list(live_sessions.values()):session.stop()

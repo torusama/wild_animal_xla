@@ -136,6 +136,32 @@ Cài thư viện thủ công cũng dùng cùng file:
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+### PowerShell chặn `run.ps1` do chưa có chữ ký số
+
+Nếu chạy `.\run.ps1` gặp `cannot be loaded`, `is not digitally signed`, `running scripts is disabled` hoặc `PSSecurityException` / `UnauthorizedAccess`, chính sách thực thi (Execution Policy) của PowerShell đã chặn launcher trước khi ứng dụng khởi động.
+
+Mở PowerShell tại thư mục chứa `run.ps1` (thư mục gốc repo, hoặc `source` trong bản nộp). Với bản tải về từ nguồn tin cậy, bỏ đánh dấu chặn file tải xuống rồi chạy lại:
+
+```powershell
+Unblock-File -Path .\run.ps1
+.\run.ps1
+```
+
+`Unblock-File` xử lý trường hợp `RemoteSigned` chặn file tải về; lệnh này không thay đổi Execution Policy. Nếu vẫn bị chặn, dùng lệnh ở phần hướng dẫn chạy ứng dụng để cho phép chạy trong tiến trình PowerShell đó:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+Để chạy trực tiếp các lệnh `.\run.ps1` khác trong phiên terminal hiện tại:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\run.ps1 app --port 8503
+```
+
+Các thiết lập theo tiến trình tự hết hiệu lực khi đóng tiến trình PowerShell tương ứng và không cần quyền Administrator. Nếu máy của trường vẫn chặn, chạy `Get-ExecutionPolicy -List` và nhờ quản trị viên kiểm tra `MachinePolicy` / `UserPolicy` vì các chính sách này được ưu tiên hơn. Tham khảo [Execution Policy](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies/) và [Unblock-File](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/unblock-file/) của Microsoft.
+
 ## Huấn luyện và dữ liệu
 
 Model hiện tại được train trong notebook public [WildTrack ConvNeXt Open Pilot trên Kaggle](https://www.kaggle.com/code/vtan2405/wildtrack-convnext-open-pilot). Source train trong repo là [train_convnext_probe.py](kaggle_job/train_convnext_probe.py); [calibrate_convnext_unknown.py](kaggle_job/calibrate_convnext_unknown.py) thực hiện hiệu chỉnh bias Unknown sau train.

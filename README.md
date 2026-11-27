@@ -136,6 +136,32 @@ Manual dependency installation uses the same file:
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
+### PowerShell blocks `run.ps1` (unsigned script)
+
+If `.\run.ps1` reports `cannot be loaded`, `is not digitally signed`, `running scripts is disabled`, or `PSSecurityException` / `UnauthorizedAccess`, PowerShell's execution policy has blocked the launcher before the application starts.
+
+Open PowerShell in the folder containing `run.ps1` (the repository root, or `source` in the submitted archive). For a trusted downloaded copy, remove the file's download block and retry:
+
+```powershell
+Unblock-File -Path .\run.ps1
+.\run.ps1
+```
+
+`Unblock-File` helps when `RemoteSigned` blocks a downloaded file; it does not change the execution policy. If the script is still blocked, use the Quick Start command to allow it for that PowerShell process:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+```
+
+To run other `.\run.ps1` commands directly in the current terminal session:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\run.ps1 app --port 8503
+```
+
+These process settings expire when the respective PowerShell process closes and do not require administrator access. If school-managed policy still blocks execution, run `Get-ExecutionPolicy -List` and ask the administrator about `MachinePolicy` / `UserPolicy`, which take precedence. See Microsoft's [execution policy documentation](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies/) and [Unblock-File reference](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.utility/unblock-file/).
+
 ## Training and Dataset
 
 The current model was trained in the public [WildTrack ConvNeXt Open Pilot notebook on Kaggle](https://www.kaggle.com/code/vtan2405/wildtrack-convnext-open-pilot). The local training source is [train_convnext_probe.py](kaggle_job/train_convnext_probe.py); [calibrate_convnext_unknown.py](kaggle_job/calibrate_convnext_unknown.py) applies the subsequent Unknown-bias calibration.

@@ -1,134 +1,113 @@
+<div align="center">
+
 # WildTrack AI
 
-### Khám phá động vật hoang dã qua ảnh, video và livestream
+### Wildlife Classification & Image Processing Workspace
 
-WildTrack AI kết hợp xử lý ảnh, nhận diện vùng động vật và phân loại loài trong một không gian làm việc trực quan. Ứng dụng được thực hiện cho Lab 03 môn Xử lý ảnh và video số tại HCMUS.
+A web application for exploring animal recognition across images, uploaded videos and live streams, with adjustable filters and interactive analytics.
 
-**Image Lab** · **Video Lab** · **Live Stream** · **Analytics**
+[![English](https://img.shields.io/badge/Language-English-2563eb?style=for-the-badge)](README.md)
+[![Vietnamese](https://img.shields.io/badge/Ngôn_ngữ-Tiếng_Việt-245c48?style=for-the-badge)](README.vi.md)
 
-Python · FastAPI · OpenCV · PyTorch · ConvNeXt Tiny · MegaDetector · ECharts
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
+![ECharts](https://img.shields.io/badge/ECharts-AA344D?logo=apacheecharts&logoColor=white)
 
-[Khám phá giao diện](#giao-diện-ứng-dụng) · [Cài đặt](#cài-đặt) · [Chạy ứng dụng](#chạy-ứng-dụng) · [Model](#model-và-phương-pháp) · [Kiểm thử](#kiểm-thử)
+**University of Science, VNU-HCM · Digital Image and Video Processing · Lab 03**
 
-![Tổng quan Analytics Studio với biểu đồ chất lượng model của WildTrack](docs/images/analytics.png)
+[Overview](#overview) · [Features](#features) · [Gallery](#gallery) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Evaluation](#evaluation) · [Documentation](#documentation)
 
-## Tổng quan
+</div>
 
-Từ một bức ảnh đến một video hay camera trực tiếp, WildTrack tạo dự đoán cho từng mẫu và lưu kết quả vào backend. Người dùng có thể điều chỉnh filter, xem frame, đối chiếu nhãn và xuất dữ liệu để làm báo cáo.
+---
 
-| Không gian | Công việc chính |
+## Overview
+
+WildTrack combines image processing, animal region detection and species classification in one browser workspace. Users can compare original and filtered images, inspect sampled video frames, connect to wildlife cameras and export results for analysis.
+
+The application serves one active model, **WildTrack Vision**. MegaDetector proposes animal regions and ConvNeXt Tiny classifies each crop. For a scene with multiple animals, the highest-confidence accepted region supplies the image label.
+
+## Features
+
+| Workspace | Capabilities |
 | --- | --- |
-| **Image Lab** | Xử lý ảnh, phân loại và so sánh trước và sau filter |
-| **Video Lab** | Phát video, lấy frame mỗi giây và theo dõi dự đoán |
-| **Live Stream** | Kết nối camera động vật và xem các frame đã phân loại |
-| **Analytics** | Khám phá dữ liệu sử dụng và kết quả đánh giá model |
+| **Image Lab** | JPG and PNG input, filters, bounding boxes, original and filtered predictions, downloadable images and JSON |
+| **Video Lab** | Continuous MP4 playback, one sampled frame per second, immediate frame previews, queued classification and manual classification after filtering |
+| **Live Stream** | Public YouTube, HTTP, HTTPS and RTSP sources, recent classified frames, snapshots and frame adjustments |
+| **Analytics** | Backend observations, run and branch filters, probability charts, timelines, confusion matrix, PNG and SVG charts, CSV and JSON exports |
 
-## Giao diện ứng dụng
+The demo library contains 16 images, 8 short videos and 9 stream presets. Source and license information for bundled samples is stored in [the sample manifest](web/samples/manifest.json). Stream availability changes over time.
 
-Các hình dưới đây được chụp trực tiếp từ ứng dụng. Kết quả hiển thị phụ thuộc ảnh đầu vào, model và thời điểm chụp livestream.
+## Gallery
 
-### Phân loại ảnh
+### Image classification
 
-Kết quả dự đoán và bounding box trên ảnh gốc cùng ảnh sau xử lý.
+Focused captures of classification output and animal regions, rather than full-page screenshots. These captures were taken from the app using the bundled tiger sample.
 
-![Image Lab với ảnh báo săn, nhãn dự đoán và bounding box](docs/images/image-lab.png)
+<table>
+<tr><th width="50%">Prediction results</th><th width="50%">Original and processed images</th></tr>
+<tr>
+<td><a href="docs/images/image-results.png"><img src="docs/images/image-results.png" width="440" alt="Tiger prediction results"></a></td>
+<td><a href="docs/images/image-compare.png"><img src="docs/images/image-compare.png" width="440" alt="Tiger images with animal bounding boxes"></a></td>
+</tr>
+</table>
 
-### Phân tích video
+### Video and livestream demos
 
-Video mẫu được phát trong trình duyệt. Mỗi mốc giây đã phát được đưa vào hàng chờ phân loại.
+Animated previews open the MP4 recordings when clicked. The livestream recording was supplied by the project author and shows the Tembe wildlife camera with animal detections. The video recording shows playback and sampled frames in the application.
 
-![Video Lab đang phát video sư tử với nhãn của frame](docs/images/video-lab.png)
+<table>
+<tr><th width="50%">Video Lab</th><th width="50%">Live Stream</th></tr>
+<tr>
+<td><a href="docs/images/video-demo.mp4"><img src="docs/images/video-demo.gif" width="440" alt="Video playback and frame classification demonstration"></a></td>
+<td><a href="docs/images/livestream-user.mp4"><img src="docs/images/livestream-user.gif" width="440" alt="Tembe wildlife livestream with detection boxes"></a></td>
+</tr>
+<tr><td><a href="docs/images/video-demo.mp4">Watch video demo</a></td><td><a href="docs/images/livestream-user.mp4">Watch livestream demo</a></td></tr>
+</table>
 
-Danh sách frame cho thấy cả những frame đã nhận nhãn và những frame đang chờ model xử lý.
+### Model evaluation charts
 
-![Các frame sư tử được lấy mỗi giây trong Video Lab](docs/images/video-frames.png)
+<table>
+<tr><th width="50%">Precision, recall and F1</th><th width="50%">Confusion matrix</th></tr>
+<tr>
+<td><a href="docs/images/chart-quality.png"><img src="docs/images/chart-quality.png" width="440" alt="Per-class validation metrics"></a></td>
+<td><a href="docs/images/chart-confusion.png"><img src="docs/images/chart-confusion.png" width="440" alt="Validation confusion matrix"></a></td>
+</tr>
+</table>
 
-### Theo dõi livestream
+Click a still image to view its full resolution. Confidence values in the demos are model predictions and do not measure accuracy on new inputs.
 
-Chọn camera gợi ý hoặc nhập đường dẫn luồng để xem video và các frame phân tích. Hình chụp dưới đây là một thời điểm từ camera hươu cao cổ của Zoos Victoria, khi khu vực chưa có động vật xuất hiện.
-
-![Live Stream với camera hươu cao cổ của Zoos Victoria](docs/images/live-stream.png)
-
-### Biểu đồ và báo cáo
-
-Analytics Studio hiển thị số liệu model, biểu đồ theo lớp và ma trận nhầm lẫn. Biểu đồ có thể tương tác và tải về để đưa vào báo cáo.
-
-![Ma trận nhầm lẫn của model trong Analytics Studio](docs/images/confusion-matrix.png)
-
-## Chức năng
-
-### Image Lab
-
-- Tải ảnh JPG hoặc PNG và chọn ảnh mẫu có sẵn.
-- Điều chỉnh độ sáng, độ tương phản, độ bão hòa, phép biến đổi hình học và bộ lọc làm mịn.
-- Chọn chỉ xử lý ảnh, phân loại ảnh gốc hoặc phân loại ảnh gốc cùng ảnh sau xử lý.
-- Xem nhãn, độ tin cậy, xác suất các lớp và bounding box của vùng động vật.
-- Tải ảnh và kết quả phân loại.
-
-### Video Lab
-
-- Tải video MP4 hoặc chọn video mẫu. Video phát liên tục trong trình duyệt.
-- Lấy một frame tại mỗi mốc giây đã phát và đưa vào hàng chờ phân loại. Frame mới xuất hiện trước khi model xử lý xong.
-- Xem tối đa 12 frame gần nhất, chọn frame để xem chi tiết và tải ảnh.
-- Xem trước filter và bấm **Phân loại frame đã chỉnh** khi muốn phân loại lại ảnh sau filter.
-- Quá trình phân loại có thể tiếp tục sau khi video phát xong. Nếu model xử lý chậm, nhãn và video có độ trễ khác nhau. Bounding box trên video chỉ hiện khi kết quả còn gần thời điểm phát.
-
-### Live Stream
-
-- Nhập URL YouTube công khai, HTTP, HTTPS hoặc RTSP, hoặc chọn một livestream gợi ý.
-- Xem luồng nguồn và các frame được phân loại theo khả năng xử lý của máy.
-- Chọn frame để xem, chỉnh filter, phân loại lại và tải snapshot.
-- Trạng thái phát, quyền nhúng, codec và khả năng truy cập phụ thuộc vào nguồn livestream và mạng.
-
-### Analytics
-
-- Xem biểu đồ và bảng dữ liệu thực được backend ghi từ các lần phân loại ảnh, video và livestream.
-- Lọc theo chức năng, thời gian, nhánh xử lý và lần chạy.
-- Tải biểu đồ PNG hoặc SVG và xuất dữ liệu CSV hoặc JSON.
-- Xem báo cáo đánh giá của model hiện tại từ `models/model_report.json`.
-
-Confidence là độ tin cậy dự đoán của model, không phải accuracy. Lịch sử sử dụng không có nhãn thật mặc định nên không thể dùng trực tiếp để tính độ chính xác.
-
-## Model và phương pháp
-
-Ứng dụng dùng **WildTrack Vision**, kết hợp hai thành phần.
-
-1. **MegaDetector v6 YOLOv10 Extra** tìm các vùng có khả năng chứa động vật.
-2. **ConvNeXt Tiny** phân loại từng vùng được tìm thấy. Model có 18 lớp động vật và nhãn từ chối `Unknown`.
+## Architecture
 
 ```mermaid
 flowchart LR
-    A[Ảnh hoặc frame] --> B[Tiền xử lý và filter]
-    B --> C[MegaDetector]
-    C --> D[Crop vùng động vật]
-    C --> I[Không phát hiện]
-    D --> E[ConvNeXt Tiny]
-    E --> F[Nhãn có độ tin cậy cao nhất]
-    E --> G[Unknown]
-    F --> H[Hiển thị và lưu kết quả]
-    G --> H
-    I --> H
+    A[Image or sampled frame] --> B[Filters and preprocessing]
+    B --> C[MegaDetector animal proposals]
+    C --> D[Animal crops]
+    C --> E[No detection]
+    D --> F[ConvNeXt Tiny]
+    F --> G[Species or Unknown]
+    G --> H[Highest-confidence image label]
+    H --> I[FastAPI and SQLite]
+    E --> I
+    I --> J[Browser and interactive charts]
 ```
 
-Với ảnh có nhiều động vật, app chọn vùng đã được phân loại có độ tin cậy cao nhất làm nhãn chính của ảnh. Nếu detector không tìm thấy vùng phù hợp hoặc model không đủ tự tin, kết quả có thể là không phát hiện hoặc `Unknown`.
+**Backend** uses FastAPI, PyTorch, torchvision, Ultralytics, OpenCV and Pillow. **Frontend** uses HTML, CSS, JavaScript and Apache ECharts. FastAPI serves both the UI and REST endpoints on the same origin.
 
-Các lớp mục tiêu gồm `antelope`, `camel`, `cheetah`, `crocodile`, `deer`, `dolphin`, `elephant`, `giraffe`, `leopard`, `lion`, `lizard`, `monkey`, `penguin`, `rabbit`, `snake`, `squirrel`, `tiger` và `whale`.
+The current classifier uses a frozen ImageNet ConvNeXt Tiny backbone with a trained 19-output head. Its Unknown logit was calibrated on validation data. Crops use 224 × 224 letterbox preprocessing and ImageNet normalization.
 
-Classifier hiện tại sử dụng backbone ConvNeXt Tiny khởi tạo từ ImageNet và giữ cố định khi học đầu phân lớp 19 đầu ra. Logit `Unknown` được hiệu chỉnh trên validation. Ảnh crop được đưa về kích thước 224 × 224 bằng letterbox và chuẩn hóa theo ImageNet.
+**Target classes:** `antelope`, `camel`, `cheetah`, `crocodile`, `deer`, `dolphin`, `elephant`, `giraffe`, `leopard`, `lion`, `lizard`, `monkey`, `penguin`, `rabbit`, `snake`, `squirrel`, `tiger`, `whale`.
 
-| Chỉ số | Kết quả | Phạm vi đánh giá |
-| --- | --- | --- |
-| Accuracy | 96,7% | 329 crop validation |
-| Macro F1 | 0,968 | 18 lớp trên tập validation |
-| Định vị và phân loại đúng | 54 trên 72 ảnh | Ảnh toàn cảnh validation |
+`Unknown` is a rejection label. A scene without suitable detector proposals returns a separate no-detection result.
 
-Các tập validation đã được dùng để lựa chọn và hiệu chỉnh model nên không phải bộ test độc lập. Kết quả trên livestream, động vật ở xa, loài ngoài tập lớp hoặc cảnh phức tạp có thể khác đáng kể. Số liệu và thông tin đánh giá được lưu trong `models/model_report.json`.
+## Quick Start
 
-## Cài đặt
+### 1. Install dependencies
 
-Hướng dẫn dưới đây dành cho Windows và PowerShell. Cần Python, kết nối mạng để cài thư viện và Node.js khi một số nguồn YouTube yêu cầu `yt-dlp` xử lý JavaScript.
-
-Tại thư mục gốc của dự án, tạo môi trường và cài thư viện.
+Run these commands in PowerShell from the project root. Python and an internet connection are required. Some YouTube sources also require Node.js for yt-dlp JavaScript processing.
 
 ```powershell
 python -m venv .venv
@@ -136,11 +115,11 @@ python -m venv .venv
 .\run.ps1 setup
 ```
 
-`requirements-app.txt` bao gồm FastAPI, Uvicorn, OpenCV, PyTorch, torchvision, Ultralytics và các thư viện dữ liệu. Nếu dùng GPU, cài phiên bản PyTorch phù hợp với môi trường CUDA của máy.
+For GPU execution, install a PyTorch build compatible with the machine's CUDA environment.
 
-## Chuẩn bị model
+### 2. Add local model weights
 
-Các file weights không được đưa vào phiên bản repo hiện tại. Để chạy phân loại trên một máy mới, đặt đúng hai file sau vào thư mục dự án.
+Model weights are excluded from the current repository. Copy the project's accepted weights from the team's separate backup into these paths.
 
 ```text
 models/
@@ -149,72 +128,65 @@ models/
     └── MDV6-yolov10-e-1280.pt
 ```
 
-`wildtrack-vision.pt` là checkpoint WildTrack Vision đã huấn luyện của dự án. Lấy file này từ bản lưu riêng của nhóm. File detector là MegaDetector v6 và thông tin nguồn nằm trong `models/detection/MDV6-yolov10-e-1280.json`.
+[scene_selection.json](models/scene_selection.json) contains the expected paths and SHA256 values. [acceptance.json](models/acceptance.json) contains the model acceptance record. The app verifies these weights during loading. Without weights, image filtering remains available but inference cannot run.
 
-`models/scene_selection.json` chứa đường dẫn và SHA256 của hai weights được chấp nhận. `models/acceptance.json` chứa kết quả kiểm tra lựa chọn model. App kiểm tra tính toàn vẹn khi nạp model. Thiếu weights thì web vẫn có thể mở và xử lý filter nhưng không thể phân loại.
-
-## Chạy ứng dụng
-
-Trong PowerShell tại thư mục dự án, chạy.
+### 3. Start the server
 
 ```powershell
 .\run.ps1
 ```
 
-Mở `http://127.0.0.1:8502`. Bấm `Ctrl + C` trong cửa sổ server để dừng.
+Open **http://127.0.0.1:8502**. Stop the server with `Ctrl + C`. If the port is occupied, run `.\run.ps1 app --port 8503` and open port 8503 instead.
 
-Nếu cổng 8502 đang được ứng dụng khác sử dụng, có thể chạy trên cổng khác.
+Development reload restarts the backend when Python files change and refreshes the page when UI assets change. Active video and live sessions may end during reload.
 
-```powershell
-.\run.ps1 app --port 8503
-```
+## Evaluation
 
-Khi đó mở `http://127.0.0.1:8503`. Ở chế độ phát triển, server tự tải lại khi mã Python thay đổi và trình duyệt tải lại khi các file giao diện được cập nhật. Phiên video hoặc livestream đang chạy có thể bị dừng khi reload.
+| Metric | Result | Scope |
+| --- | --- | --- |
+| Accuracy | 96.7% | 329 validation crops |
+| Macro F1 | 0.968 | 18 target classes on validation |
+| Correct localization and classification | 54 / 72 | Full-scene validation images |
 
-## Dữ liệu và file mẫu
+These values come from [the stored model report](models/model_report.json). Validation was reused for model selection and calibration, so these are not independent test results. Wildlife streams, distant animals, unfamiliar species and complex scenes can perform differently.
 
-- `web/samples/` chứa ảnh, video mẫu và manifest ghi nguồn, tác giả cùng giấy phép. Các mẫu này được dùng trực tiếp trong giao diện.
-- `data/analytics/wildtrack.sqlite3` lưu lịch sử phân tích trên máy.
-- `data/` và `results/` được Git bỏ qua. Chúng có thể chứa dữ liệu huấn luyện, file tạm và kết quả thử nghiệm cục bộ.
-- Model weights được giữ trên máy và không nằm trong phiên bản repo hiện tại.
+Video frames are captured once per second of playback. Inference may be slower and continue after playback ends. Live streams sample frames according to available processing capacity. Overlays are displayed only when the prediction remains close enough to playback time.
 
-## Cấu trúc dự án
+## Project Structure
 
 ```text
-wild_animal_xla/
-├── src/wildtrack/
-│   ├── api.py                 API và phục vụ giao diện
-│   ├── analytics.py           Lưu và tổng hợp kết quả
-│   ├── classification/        Model, detector và lựa chọn checkpoint
-│   ├── processing/            Filter, video và livestream
-│   └── dataset.py             Công cụ chuẩn bị dữ liệu
-├── web/                       Giao diện, biểu đồ và file mẫu
-├── models/                    Cấu hình model, báo cáo và weights cục bộ
-├── configs/                   Cấu hình dữ liệu
-├── kaggle_job/                Các script thử nghiệm và huấn luyện Kaggle
-├── notebooks/                 Notebook chuẩn bị dữ liệu
-├── tests/                     Kiểm thử
-├── tools/                     Công cụ chuẩn bị ảnh và video mẫu
-├── run.ps1                    Lệnh cài đặt, chạy và kiểm thử
-└── requirements-app.txt       Thư viện chạy ứng dụng
+src/wildtrack/       API, analytics, classification, processing and dataset tools
+web/                Browser UI, charts and bundled sample media
+models/             Model metadata and local weights
+configs/            Dataset configuration
+kaggle_job/         Training and evaluation experiments
+notebooks/          Dataset preparation notebook
+tests/              Python tests and browser checks
+tools/              Sample preparation utilities
+docs/               Architecture notes and demo assets
+run.ps1             Setup, server and test commands
 ```
 
-Thư mục `app/` chứa giao diện Streamlit thử nghiệm cũ. Giao diện chính hiện tại được phục vụ từ `web/` qua FastAPI.
+`app/` contains an earlier Streamlit prototype. The current web application is served from `web/` by FastAPI.
 
-## Kiểm thử
-
-Chạy bộ kiểm thử Python.
+## Testing
 
 ```powershell
 .\run.ps1 test
 ```
 
-Bài kiểm tra trình duyệt `tests/browser_video_sampling.py` cần Playwright, Chrome và server đang chạy tại cổng 8502. Bài này kiểm tra lấy frame mỗi giây khi giả lập model xử lý chậm.
+The browser sampling check requires Playwright, Chrome and the server on port 8502.
 
 ```powershell
 .\.venv\Scripts\python.exe tests/browser_video_sampling.py
 ```
 
-## Chuẩn bị dữ liệu và huấn luyện
+## Documentation
 
-`run.ps1` còn hỗ trợ các tác vụ `plan`, `download`, `review`, `finalize`, `train` và `evaluate` cho pipeline dữ liệu. Các tác vụ này cần metadata và dữ liệu cục bộ tương ứng, không được cung cấp sẵn trong Git. Các script trong `kaggle_job/` bao gồm nhiều thử nghiệm khác nhau và không tự thay thế model hiện tại của ứng dụng.
+- [Vietnamese README](README.vi.md)
+- [Application architecture](docs/README.md)
+- [Sample media sources](web/samples/manifest.json)
+- [Model report](models/model_report.json)
+- [Model selection](models/scene_selection.json)
+
+Local analysis history is stored in `data/analytics/wildtrack.sqlite3`. Datasets, generated results and model weights are ignored by Git. The `plan`, `download`, `review`, `finalize`, `train` and `evaluate` tasks require their corresponding local datasets and metadata. Kaggle experiments do not automatically replace the app's selected model.

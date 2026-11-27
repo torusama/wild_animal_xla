@@ -9,6 +9,7 @@ $projectRoot = $PSScriptRoot
 $projectPython = Join-Path $projectRoot '.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $projectPython)) {
     if ($Task -in @('app','setup')) {
+        Write-Host '[WildTrack] Creating the local Python environment (first run)...'
         & python -m venv (Join-Path $projectRoot '.venv')
         if ($LASTEXITCODE -ne 0) { throw 'Could not create .venv. Install Python 3.11 or newer first.' }
     } else { throw 'Create the environment first with .\run.ps1 setup' }
@@ -17,14 +18,18 @@ $env:PYTHONPATH = Join-Path $projectRoot 'src'
 $env:PYTHONUTF8 = '1'
 Push-Location -LiteralPath $projectRoot
 try {
-    # Cài lại thư viện khi file requirements duy nhất thay đổi.
-    $requirementsStamp = (Get-FileHash -LiteralPath 'requirements.txt' -Algorithm SHA256).Hash
-    $stampPath = Join-Path $projectRoot '.venv\wildtrack-app-requirements.sha256'
-    $previousStamp = if (Test-Path -LiteralPath $stampPath) { (Get-Content -LiteralPath $stampPath -Raw).Trim() } else { '' }
-    if ($Task -eq 'setup' -or ($Task -eq 'app' -and $previousStamp -ne $requirementsStamp)) {
-        & $projectPython -X utf8 -m pip install -r requirements.txt
-        if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed. Close running WildTrack servers (Windows may lock cv2), check your network and rerun .\run.ps1 setup.' }
-        Set-Content -LiteralPath $stampPath -Value $requirementsStamp -Encoding ascii
+    if ($Task -in @('app','setup')) {
+        Write-Host "[WildTrack] Checking installed dependencies locally: $projectPython"
+        $dependencyCheck = & $projectPython -X utf8 (Join-Path $projectRoot 'tools\check_requirements.py') requirements.txt
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host ($dependencyCheck -join [Environment]::NewLine)
+            Write-Host '[WildTrack] Installing missing/incompatible dependencies; existing compatible packages are reused.'
+            Write-Host '[WildTrack] The first installation (including PyTorch) can take several minutes. The web server starts after it finishes.'
+            & $projectPython -X utf8 -m pip --disable-pip-version-check install -r requirements.txt
+            if ($LASTEXITCODE -ne 0) { throw 'Dependency installation failed. Close running WildTrack servers (Windows may lock cv2), check your network and rerun .\run.ps1.' }
+        } else {
+            Write-Host '[WildTrack] Dependencies are ready. Skipping installation.'
+        }
     }
     switch ($Task) {
         'setup' { Write-Output 'WildTrack application dependencies are ready.' }
@@ -32,6 +37,8 @@ try {
         'samples' { & $projectPython -X utf8 -m wildtrack.sample_assets @TaskArgs }
         'dataset' { & $projectPython -X utf8 -m wildtrack.dataset @TaskArgs }
         'app' {
+            Write-Host '[WildTrack] Starting http://127.0.0.1:8502 (or the --port override).'
+            Write-Host '[WildTrack] Startup verifies local models/demo media and downloads missing assets. Wait for "Application startup complete" before opening the web.'
             $env:WILDTRACK_DEV_RELOAD = '1'
             & $projectPython -X utf8 -m uvicorn wildtrack.api:app --host 127.0.0.1 --port 8502 --reload --reload-dir src --timeout-graceful-shutdown 3 @TaskArgs
         }

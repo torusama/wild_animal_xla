@@ -117,7 +117,7 @@ Cần Python 3.11+ trên Windows và internet cho lần chạy đầu. Tại th�
 powershell -ExecutionPolicy Bypass -File .\run.ps1
 ```
 
-Mở **http://127.0.0.1:8502**. Launcher tự tạo `.venv` và cài thư viện từ một file [requirements.txt](requirements.txt). Khi server khởi động, tài nguyên thiếu hoặc sai hash được tải từ Kaggle public và kiểm tra SHA256:
+Launcher tự tạo `.venv` nếu chưa có và kiểm tra thư viện đã cài bằng pip ở chế độ offline, kể cả phiên bản và các thư viện phụ thuộc trong [requirements.txt](requirements.txt). Nếu đã đủ thì bỏ qua cài đặt; chỉ chạy pip install khi còn thiếu hoặc sai phiên bản, giữ lại các gói đã phù hợp. Không cần file đánh dấu lần cài trước. Khi server khởi động, tài nguyên thiếu hoặc sai hash được tải từ Kaggle public và kiểm tra SHA256:
 
 | Tài nguyên | Nguồn | Version cố định |
 | --- | --- | --- |
@@ -126,12 +126,14 @@ Mở **http://127.0.0.1:8502**. Launcher tự tạo `.venv` và cài thư viện
 
 Không cần đăng nhập Kaggle để tải các tài nguyên public này. Những lần chạy sau dùng lại file hợp lệ trên máy. Dataset training không được tải khi mở web. Các URL livestream YouTube giữ trong `web/samples.js` và kết nối trực tiếp đến nguồn.
 
+Chờ log **Application startup complete** rồi mở **http://127.0.0.1:8502**. Lần đầu cài PyTorch và các thư viện có thể mất vài phút; dòng `Installing collected packages` vẫn là bước cài, chưa chạy web. `Using cached` nghĩa là dùng lại file tải sẵn nhưng vẫn cần giải nén/cài. Nếu dừng giữa chừng, chạy lại cùng lệnh để cài tiếp các gói còn thiếu. Clone hoặc giải nén sang thư mục mới cần cài lần đầu vì `.venv` không được đưa vào Git; các thư viện cài bằng Python ngoài `.venv` không thuộc môi trường này.
+
 Dừng server bằng `Ctrl + C`. Dùng `.\run.ps1 app --port 8503` để đổi cổng. Một số nguồn YouTube cần Node.js cài riêng. Chạy GPU cần bản PyTorch phù hợp với CUDA của máy.
 
 Cài thư viện thủ công cũng dùng cùng file:
 
 ```powershell
-python -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 ## Huấn luyện và dữ liệu

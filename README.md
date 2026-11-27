@@ -117,7 +117,7 @@ Requires Python 3.11+ on Windows and internet access for the first run. From the
 powershell -ExecutionPolicy Bypass -File .\run.ps1
 ```
 
-Open **http://127.0.0.1:8502**. The launcher creates `.venv` and installs the single [requirements.txt](requirements.txt). Server startup restores missing or incorrect weights and demo media from public Kaggle datasets, verifying SHA256 before use:
+The launcher creates `.venv` if needed and checks installed packages offline with pip, including versions and transitive dependencies from [requirements.txt](requirements.txt). It skips installation when everything is satisfied; otherwise pip installs missing or incompatible packages and reuses compatible ones. No previous installation stamp is required. Server startup restores missing or incorrect weights and demo media from public Kaggle datasets, verifying SHA256 before use:
 
 | Asset | Source | Pinned version |
 | --- | --- | --- |
@@ -126,12 +126,14 @@ Open **http://127.0.0.1:8502**. The launcher creates `.venv` and installs the si
 
 Kaggle login is not required for these public assets. Valid local files are reused on later starts. The training dataset is not downloaded when the web starts. YouTube livestream URLs remain in `web/samples.js` and connect directly to their sources.
 
+Wait for **Application startup complete**, then open **http://127.0.0.1:8502**. Installing PyTorch and other dependencies on the first run can take several minutes. `Installing collected packages` means installation is still running; `Using cached` reuses a download but still needs to unpack/install it. If interrupted, rerun the same command to install remaining packages. A new clone or extracted source directory needs its own initial installation because `.venv` is excluded from Git. Packages installed in another Python environment are separate.
+
 Stop with `Ctrl + C`. Use `.\run.ps1 app --port 8503` to select another port. Some YouTube sources need a separately installed Node.js runtime. GPU execution requires a compatible PyTorch/CUDA installation.
 
 Manual dependency installation uses the same file:
 
 ```powershell
-python -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 ## Training and Dataset

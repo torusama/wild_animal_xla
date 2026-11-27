@@ -1,8 +1,59 @@
 # WildTrack AI
 
-WildTrack AI là ứng dụng web xử lý ảnh và video, kết hợp phân loại động vật hoang dã. Dự án được thực hiện cho Lab 03 môn Xử lý ảnh và video số tại HCMUS.
+### Khám phá động vật hoang dã qua ảnh, video và livestream
 
-Ứng dụng gồm Image Lab, Video Lab, Live Stream và Analytics. Giao diện được xây dựng bằng HTML, CSS và JavaScript. Backend sử dụng FastAPI, OpenCV và PyTorch.
+WildTrack AI kết hợp xử lý ảnh, nhận diện vùng động vật và phân loại loài trong một không gian làm việc trực quan. Ứng dụng được thực hiện cho Lab 03 môn Xử lý ảnh và video số tại HCMUS.
+
+**Image Lab** · **Video Lab** · **Live Stream** · **Analytics**
+
+Python · FastAPI · OpenCV · PyTorch · ConvNeXt Tiny · MegaDetector · ECharts
+
+[Khám phá giao diện](#giao-diện-ứng-dụng) · [Cài đặt](#cài-đặt) · [Chạy ứng dụng](#chạy-ứng-dụng) · [Model](#model-và-phương-pháp) · [Kiểm thử](#kiểm-thử)
+
+![Tổng quan Analytics Studio với biểu đồ chất lượng model của WildTrack](docs/images/analytics.png)
+
+## Tổng quan
+
+Từ một bức ảnh đến một video hay camera trực tiếp, WildTrack tạo dự đoán cho từng mẫu và lưu kết quả vào backend. Người dùng có thể điều chỉnh filter, xem frame, đối chiếu nhãn và xuất dữ liệu để làm báo cáo.
+
+| Không gian | Công việc chính |
+| --- | --- |
+| **Image Lab** | Xử lý ảnh, phân loại và so sánh trước và sau filter |
+| **Video Lab** | Phát video, lấy frame mỗi giây và theo dõi dự đoán |
+| **Live Stream** | Kết nối camera động vật và xem các frame đã phân loại |
+| **Analytics** | Khám phá dữ liệu sử dụng và kết quả đánh giá model |
+
+## Giao diện ứng dụng
+
+Các hình dưới đây được chụp trực tiếp từ ứng dụng. Kết quả hiển thị phụ thuộc ảnh đầu vào, model và thời điểm chụp livestream.
+
+### Phân loại ảnh
+
+Kết quả dự đoán và bounding box trên ảnh gốc cùng ảnh sau xử lý.
+
+![Image Lab với ảnh báo săn, nhãn dự đoán và bounding box](docs/images/image-lab.png)
+
+### Phân tích video
+
+Video mẫu được phát trong trình duyệt. Mỗi mốc giây đã phát được đưa vào hàng chờ phân loại.
+
+![Video Lab đang phát video sư tử với nhãn của frame](docs/images/video-lab.png)
+
+Danh sách frame cho thấy cả những frame đã nhận nhãn và những frame đang chờ model xử lý.
+
+![Các frame sư tử được lấy mỗi giây trong Video Lab](docs/images/video-frames.png)
+
+### Theo dõi livestream
+
+Chọn camera gợi ý hoặc nhập đường dẫn luồng để xem video và các frame phân tích. Hình chụp dưới đây là một thời điểm từ camera hươu cao cổ của Zoos Victoria, khi khu vực chưa có động vật xuất hiện.
+
+![Live Stream với camera hươu cao cổ của Zoos Victoria](docs/images/live-stream.png)
+
+### Biểu đồ và báo cáo
+
+Analytics Studio hiển thị số liệu model, biểu đồ theo lớp và ma trận nhầm lẫn. Biểu đồ có thể tương tác và tải về để đưa vào báo cáo.
+
+![Ma trận nhầm lẫn của model trong Analytics Studio](docs/images/confusion-matrix.png)
 
 ## Chức năng
 
@@ -45,13 +96,33 @@ Confidence là độ tin cậy dự đoán của model, không phải accuracy. 
 1. **MegaDetector v6 YOLOv10 Extra** tìm các vùng có khả năng chứa động vật.
 2. **ConvNeXt Tiny** phân loại từng vùng được tìm thấy. Model có 18 lớp động vật và nhãn từ chối `Unknown`.
 
+```mermaid
+flowchart LR
+    A[Ảnh hoặc frame] --> B[Tiền xử lý và filter]
+    B --> C[MegaDetector]
+    C --> D[Crop vùng động vật]
+    C --> I[Không phát hiện]
+    D --> E[ConvNeXt Tiny]
+    E --> F[Nhãn có độ tin cậy cao nhất]
+    E --> G[Unknown]
+    F --> H[Hiển thị và lưu kết quả]
+    G --> H
+    I --> H
+```
+
 Với ảnh có nhiều động vật, app chọn vùng đã được phân loại có độ tin cậy cao nhất làm nhãn chính của ảnh. Nếu detector không tìm thấy vùng phù hợp hoặc model không đủ tự tin, kết quả có thể là không phát hiện hoặc `Unknown`.
 
 Các lớp mục tiêu gồm `antelope`, `camel`, `cheetah`, `crocodile`, `deer`, `dolphin`, `elephant`, `giraffe`, `leopard`, `lion`, `lizard`, `monkey`, `penguin`, `rabbit`, `snake`, `squirrel`, `tiger` và `whale`.
 
 Classifier hiện tại sử dụng backbone ConvNeXt Tiny khởi tạo từ ImageNet và giữ cố định khi học đầu phân lớp 19 đầu ra. Logit `Unknown` được hiệu chỉnh trên validation. Ảnh crop được đưa về kích thước 224 × 224 bằng letterbox và chuẩn hóa theo ImageNet.
 
-Báo cáo lưu accuracy khoảng 96,7% và macro F1 khoảng 0,968 trên 329 crop validation. Tập này đã được dùng để lựa chọn và hiệu chỉnh model nên không phải bộ test độc lập. Kết quả trên livestream, động vật ở xa, loài ngoài tập lớp hoặc cảnh phức tạp có thể khác đáng kể.
+| Chỉ số | Kết quả | Phạm vi đánh giá |
+| --- | --- | --- |
+| Accuracy | 96,7% | 329 crop validation |
+| Macro F1 | 0,968 | 18 lớp trên tập validation |
+| Định vị và phân loại đúng | 54 trên 72 ảnh | Ảnh toàn cảnh validation |
+
+Các tập validation đã được dùng để lựa chọn và hiệu chỉnh model nên không phải bộ test độc lập. Kết quả trên livestream, động vật ở xa, loài ngoài tập lớp hoặc cảnh phức tạp có thể khác đáng kể. Số liệu và thông tin đánh giá được lưu trong `models/model_report.json`.
 
 ## Cài đặt
 

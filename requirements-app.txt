@@ -1,0 +1,7 @@
+-r requirements-data.txt
+opencv-python-headless
+streamlit
+fastapi
+uvicorn
+python-multipart
+yt-dlp

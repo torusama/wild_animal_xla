@@ -1,0 +1,13 @@
+{
+  "id": "vtan2405/wild-animals-18",
+  "title": "Wild Animals 18",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": ["vtan2405/wild-animals-18-reviewed"],
+  "competition_sources": [],
+  "kernel_sources": []
+}

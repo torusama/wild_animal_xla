@@ -1,0 +1,8 @@
+ijson
+requests
+numpy
+pandas
+Pillow
+tqdm
+matplotlib
+jupyter

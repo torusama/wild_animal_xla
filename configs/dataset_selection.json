@@ -1,0 +1,226 @@
+{
+  "status": "user_approved_selection_not_finalized",
+  "minimum_candidate_sequences": 1500,
+  "lion_merge_approved": true,
+  "classes": [
+    {
+      "slug": "baboon",
+      "group_id": 4,
+      "source_ids": [
+        4
+      ]
+    },
+    {
+      "slug": "background",
+      "group_id": 0,
+      "source_ids": [
+        0
+      ]
+    },
+    {
+      "slug": "bontebok",
+      "group_id": 9,
+      "source_ids": [
+        9
+      ]
+    },
+    {
+      "slug": "buffalo",
+      "group_id": 10,
+      "source_ids": [
+        10
+      ]
+    },
+    {
+      "slug": "dikdik",
+      "group_id": 27,
+      "source_ids": [
+        27
+      ]
+    },
+    {
+      "slug": "duikercommongrey",
+      "group_id": 30,
+      "source_ids": [
+        30
+      ]
+    },
+    {
+      "slug": "eland",
+      "group_id": 32,
+      "source_ids": [
+        32
+      ]
+    },
+    {
+      "slug": "elephant",
+      "group_id": 33,
+      "source_ids": [
+        33
+      ]
+    },
+    {
+      "slug": "gazellegrants",
+      "group_id": 38,
+      "source_ids": [
+        38
+      ]
+    },
+    {
+      "slug": "gazellethomsons",
+      "group_id": 39,
+      "source_ids": [
+        39
+      ]
+    },
+    {
+      "slug": "giraffe",
+      "group_id": 42,
+      "source_ids": [
+        42
+      ]
+    },
+    {
+      "slug": "guineafowl",
+      "group_id": 47,
+      "source_ids": [
+        47
+      ]
+    },
+    {
+      "slug": "hartebeestred",
+      "group_id": 53,
+      "source_ids": [
+        53
+      ]
+    },
+    {
+      "slug": "hippopotamus",
+      "group_id": 54,
+      "source_ids": [
+        54
+      ]
+    },
+    {
+      "slug": "hyenaspotted",
+      "group_id": 58,
+      "source_ids": [
+        58
+      ]
+    },
+    {
+      "slug": "impala",
+      "group_id": 60,
+      "source_ids": [
+        60
+      ]
+    },
+    {
+      "slug": "jackalblackbacked",
+      "group_id": 63,
+      "source_ids": [
+        63
+      ]
+    },
+    {
+      "slug": "kudu",
+      "group_id": 66,
+      "source_ids": [
+        66
+      ]
+    },
+    {
+      "slug": "lion",
+      "group_id": 1000,
+      "source_ids": [
+        68,
+        69,
+        70
+      ]
+    },
+    {
+      "slug": "monkeyvervet",
+      "group_id": 85,
+      "source_ids": [
+        85
+      ]
+    },
+    {
+      "slug": "oryx",
+      "group_id": 88,
+      "source_ids": [
+        88
+      ]
+    },
+    {
+      "slug": "ostrich",
+      "group_id": 89,
+      "source_ids": [
+        89
+      ]
+    },
+    {
+      "slug": "porcupine",
+      "group_id": 92,
+      "source_ids": [
+        92
+      ]
+    },
+    {
+      "slug": "rhinoceroswhite",
+      "group_id": 102,
+      "source_ids": [
+        102
+      ]
+    },
+    {
+      "slug": "springbok",
+      "group_id": 110,
+      "source_ids": [
+        110
+      ]
+    },
+    {
+      "slug": "steenbok",
+      "group_id": 114,
+      "source_ids": [
+        114
+      ]
+    },
+    {
+      "slug": "warthog",
+      "group_id": 121,
+      "source_ids": [
+        121
+      ]
+    },
+    {
+      "slug": "waterbuck",
+      "group_id": 122,
+      "source_ids": [
+        122
+      ]
+    },
+    {
+      "slug": "wildebeestblue",
+      "group_id": 126,
+      "source_ids": [
+        126
+      ]
+    },
+    {
+      "slug": "zebramountain",
+      "group_id": 128,
+      "source_ids": [
+        128
+      ]
+    },
+    {
+      "slug": "zebraplains",
+      "group_id": 129,
+      "source_ids": [
+        129
+      ]
+    }
+  ]
+}

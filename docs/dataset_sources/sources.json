@@ -1,0 +1,12 @@
+{
+  "checked_date": "2026-11-24",
+  "dataset": "Snapshot Safari 2024 Expansion",
+  "provider": "Snapshot Safari / LILA BC",
+  "license": "CDLA-Permissive-1.0",
+  "urls": {
+    "dataset": "https://lila.science/datasets/snapshot-safari-2024-expansion/",
+    "license": "https://cdla.dev/permissive-1-0/"
+  },
+  "modifications": "Selected single-label frames, camera-disjoint splits, one frame per sequence, RGB resize longest side <=512, JPEG quality 90; lion sex/age labels merged with user approval. Original source IDs retained.",
+  "backup_status": "not_uploaded_dataset_not_finalized"
+}

@@ -1,0 +1,142 @@
+{
+  "provenance": "Codex AI visual review of 512px staging images and contact sheets, before model predictions; no human or expert confirmation.",
+  "selection": "96 fixed validation-review images: 4 per selected class in each of two seeded draws; examples below chosen visually for distant animals or groups, before predictions.",
+  "caveats": "Qualitative small sample, nonrepresentative; coarse labels used where visually distinguishing subspecies is uncertain. Mixed-species example is not an accuracy case. Test split untouched.",
+  "examples": [
+    {
+      "index": 7,
+      "group": "zebra",
+      "case": "one small zebra, night; exact zebra species unverified",
+      "id": "TSW/TSW_S3/KB07/KB07_R7/TSW_S3_KB07_R7_IMAG0290.JPG",
+      "sha256": "e8475eb259a04cda440d8b7778e563b66717fb3e486a736f3bb2bf0d686fd054",
+      "weak_label": "zebramountain",
+      "split": "val"
+    },
+    {
+      "index": 9,
+      "group": "elephant",
+      "case": "two elephants, one partly outside frame",
+      "id": "MAD/MAD_S3/MAD03/MAD03_R10/MAD_S3_MAD03_R10_IMAG0139.JPG",
+      "sha256": "baf4364b2787315730f16831e951756feb317ff4dafd212fc21c539c1f7b02ec",
+      "weak_label": "elephant",
+      "split": "val"
+    },
+    {
+      "index": 11,
+      "group": "elephant",
+      "case": "three elephants; visible image artifact",
+      "id": "SER/SER_S12/B03/B03_R2/SER_S12_B03_R2_IMAG1120.JPG",
+      "sha256": "b0c30bc8ac9850569440d19cc3ca175a02960efd3bfa70b48daa22d529f8a8f4",
+      "weak_label": "elephant",
+      "split": "val"
+    },
+    {
+      "index": 26,
+      "group": "wildebeest",
+      "case": "one relatively small wildebeest; exact species unverified",
+      "id": "MAD/MAD_S3/MAD03/MAD03_R09/MAD_S3_MAD03_R09_IMAG1637.JPG",
+      "sha256": "8a08f602c7e42f2215fac528caa269725a5c8a9199068880bf1ce651dc333161",
+      "weak_label": "wildebeestblue",
+      "split": "val"
+    },
+    {
+      "index": 38,
+      "group": "warthog",
+      "case": "two warthogs, partially overlapping",
+      "id": "MAD/MAD_S3/B03/B03_R09/MAD_S3_B03_R09_IMAG0160.JPG",
+      "sha256": "193c7cb8198d7c26ff9e8527624f1a6843133c9bec195f51ebbab6f44c1869b4",
+      "weak_label": "warthog",
+      "split": "val"
+    },
+    {
+      "index": 55,
+      "group": "zebra",
+      "case": "one small zebra, night; exact zebra species unverified",
+      "id": "CDB/CDB_S2/D02/D02_R3/CDB_S2_D02_R3_IMAG0211.JPG",
+      "sha256": "cc2253f4a8b358942b0a06c13c8b4016968e718e8d579fb470f69a8d85e464da",
+      "weak_label": "zebramountain",
+      "split": "val"
+    },
+    {
+      "index": 60,
+      "group": "elephant",
+      "case": "multiple elephants at different distances, one partially visible",
+      "id": "SER/SER_S12/C12/C12_R2/SER_S12_C12_R2_IMAG0219.JPG",
+      "sha256": "3a86b14953d246f26b02bdca15d27c5792ac57c118be4461b6c29a012a9f4bb8",
+      "weak_label": "elephant",
+      "split": "val"
+    },
+    {
+      "index": 61,
+      "group": "mixed",
+      "case": "buffalo and warthogs together; multiple species, no single correct class",
+      "id": "MAD/MAD_S3/MAD03/MAD03_R08/MAD_S3_MAD03_R08_IMAG5593.JPG",
+      "sha256": "e290e8735c3a5aca0cebf93a3976ee638cfbbdb4cdae550949f264690a3ca8ac",
+      "weak_label": "buffalo",
+      "split": "val"
+    },
+    {
+      "index": 69,
+      "group": "wildebeest",
+      "case": "multiple wildebeest, exact species unverified",
+      "id": "KRU/KRU_S3/21/21_R5/KRU_S3_21_R5_IMAG0047.JPG",
+      "sha256": "ed99ef2a71ad16c3e9c6ae701d914114a3bb3f5a60797396bbb03cb303e75fa8",
+      "weak_label": "wildebeestblue",
+      "split": "val"
+    },
+    {
+      "index": 70,
+      "group": "wildebeest",
+      "case": "multiple wildebeest, one partly outside frame; exact species unverified",
+      "id": "APN/APN_S3/LL6/LL6_R6/APN_S3_LL6_R6_IMAG0247.JPG",
+      "sha256": "aaad33043f5275ca1b751c6fb98c2fb422070cea585f9915508b7393b0641cab",
+      "weak_label": "wildebeestblue",
+      "split": "val"
+    },
+    {
+      "index": 74,
+      "group": "antelope",
+      "case": "several antelopes in distance; species not visually confirmed",
+      "id": "MAD/MAD_S3/MAD03/MAD03_R09/MAD_S3_MAD03_R09_IMAG0941.JPG",
+      "sha256": "af313b028e6323db56813058bb769329f29f353706bf5050e8a744f52c2a87da",
+      "weak_label": "impala",
+      "split": "val"
+    },
+    {
+      "index": 79,
+      "group": "antelope",
+      "case": "one small antelope at edge of frame at night; species not visually confirmed",
+      "id": "CDB/CDB_S1/C05/C05_R1/CDB_S1_C05_R1_IMAG0133.JPG",
+      "sha256": "614f41a315de2ba14d2ca2a3ffd6e3ae971c94c5442419b48e9de6125aef5f19",
+      "weak_label": "springbok",
+      "split": "val"
+    },
+    {
+      "index": 85,
+      "group": "ostrich",
+      "case": "multiple ostriches, close and partially visible",
+      "id": "LEC/LEC_S1/J28/J28_R1/LEC_S1_J28_R1_IMAG0057.JPG",
+      "sha256": "1ae09471f86d58b0b8e8ef59c36d607d322544d5b9e9fed847fd664b7634e078",
+      "weak_label": "ostrich",
+      "split": "val"
+    },
+    {
+      "index": 87,
+      "group": "ostrich",
+      "case": "multiple ostriches, varying distances",
+      "id": "KAR/KAR_S4/F01/F01_R9/KAR_S4_F01_R9_IMAG0041.JPG",
+      "sha256": "03b5a81799e5a4ebb7df834ae04fd9a2497ad9690782e4b024390192b5e2f169",
+      "weak_label": "ostrich",
+      "split": "val"
+    },
+    {
+      "index": 90,
+      "group": "antelope",
+      "case": "several antelopes; species not visually confirmed",
+      "id": "SER/SER_S12/Q07/Q07_R3/SER_S12_Q07_R3_IMAG0065.JPG",
+      "sha256": "bee1b20e566dcd3dfb3c30b7aa46014141e70145f0be96e31c6b79839087c8fc",
+      "weak_label": "gazellethomsons",
+      "split": "val"
+    }
+  ]
+}
